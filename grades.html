@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>العلامات — TF BETC AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* D/M/P/U badge colours */
+    .badge-D { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+    .badge-M { background:rgba(52,211,153,.15);  color:#34d399; border:1px solid rgba(52,211,153,.3); }
+    .badge-P { background:rgba(96,165,250,.15);  color:#60a5fa; border:1px solid rgba(96,165,250,.3); }
+    .badge-U { background:rgba(248,113,113,.15); color:#f87171; border:1px solid rgba(248,113,113,.3); }
+
+    .pct-bar-wrap { width:80px; height:6px; background:var(--border,#e2e8f0); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; }
+    .pct-bar-fill { height:100%; border-radius:3px; }
+
+    .delete-local-btn { color:#f87171; background:none; border:1px solid rgba(248,113,113,.4);
+                        border-radius:6px; padding:3px 8px; cursor:pointer; font-size:.78rem; }
+    .delete-local-btn:hover { background:rgba(248,113,113,.1); }
+
+    .report-btn { color:var(--accent,#6366f1); background:none; border:1px solid rgba(99,102,241,.4);
+                  border-radius:6px; padding:3px 8px; cursor:pointer; font-size:.78rem; }
+    .report-btn:hover { background:rgba(99,102,241,.1); }
+
+    /* manual-add form inside modal */
+    #manualForm .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    @media(max-width:480px){ #manualForm .form-row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links" id="navLinks">
+      <li><a href="index.html"       class="nav-link"        data-i18n="nav_home">الرئيسية</a></li>
+      <li><a href="students.html"    class="nav-link"        data-i18n="nav_students">الطلاب</a></li>
+      <li><a href="grades.html"      class="nav-link active" data-i18n="nav_grades">العلامات</a></li>
+      <li><a href="ai-assistant.html" class="nav-link" style="color:var(--accent-light);">
+            <i class="fas fa-robot"></i> <span data-i18n="nav_ai">المساعد الذكي</span></a></li>
+      <li><a href="support.html"     class="nav-link" style="color:var(--accent-light);">
+            <i class="fas fa-headset"></i> <span data-i18n="nav_support">الدعم الفني</span></a></li>
+      <li><a href="login.html"       class="nav-link" data-i18n="nav_login" id="loginNavLink">تسجيل الدخول</a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="i18n && i18n.toggle()">EN</button>
+      <button class="btn-logout" id="logoutBtn" onclick="handleLogout && handleLogout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span data-i18n="nav_logout">تسجيل الخروج</span>
+      </button>
+      <button class="hamburger" id="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div class="container">
+        <div class="page-header-inner">
+          <div class="page-title-wrap">
+            <h1>العلامات</h1>
+            <p>نتائج التصحيح المحفوظة من المساعد الذكي</p>
+          </div>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openManualAdd()">
+              <i class="fas fa-plus"></i> إضافة علامة يدوياً
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="confirmClearAll()" id="clearAllBtn" style="display:none;">
+              <i class="fas fa-trash"></i> مسح الكل
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <section class="section">
+      <div class="container">
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="البحث عن طالب أو مادة..." oninput="applyFilters()" />
+          </div>
+          <select id="subjectFilter" class="form-control" style="width:auto;min-width:160px;" onchange="applyFilters()">
+            <option value="">كل المواد</option>
+          </select>
+          <select id="gradeFilter" class="form-control" style="width:auto;min-width:130px;" onchange="applyFilters()">
+            <option value="">كل التقديرات</option>
+            <option value="D">D — امتياز</option>
+            <option value="M">M — تفوق</option>
+            <option value="P">P — ناجح</option>
+            <option value="U">U — راسب</option>
+          </select>
+        </div>
+
+        <!-- Stats bar -->
+        <div id="statsBar" style="display:none; gap:.75rem; margin-bottom:1.2rem; flex-wrap:wrap;"></div>
+
+        <!-- Table -->
+        <div class="table-wrapper" id="tableWrapper" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الطالب</th>
+                <th>المادة</th>
+                <th>العلامة</th>
+                <th>التقدير</th>
+                <th>التاريخ</th>
+                <th>التقرير</th>
+                <th>حذف</th>
+              </tr>
+            </thead>
+            <tbody id="gradesBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="empty-state" style="display:none;">
+          <i class="fas fa-chart-bar"></i>
+          <p>لا توجد علامات بعد — قم بتصحيح تقرير من صفحة المساعد الذكي</p>
+          <a href="ai-assistant.html" class="btn btn-primary btn-sm" style="margin-top:.75rem;">
+            <i class="fas fa-robot"></i> الذهاب للمساعد الذكي
+          </a>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ MANUAL ADD MODAL -->
+  <div class="modal-overlay" id="manualModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="manualModalTitle">إضافة علامة يدوياً</h3>
+        <button class="modal-close" onclick="closeManualModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="manualForm" onsubmit="submitManual(event)">
+        <input type="hidden" id="editEntryId" />
+        <div class="form-group">
+          <label class="form-label">اسم الطالب</label>
+          <input type="text" id="mStudentName" class="form-control" required placeholder="مثال: محمد أحمد" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">المادة</label>
+          <input type="text" id="mSubject" class="form-control" required placeholder="مثال: الشبكات" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">العلامة</label>
+            <input type="number" id="mScore" class="form-control" min="0" required placeholder="مثال: 75" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">العلامة الكاملة</label>
+            <input type="number" id="mMaxScore" class="form-control" min="1" value="100" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">التاريخ</label>
+          <input type="date" id="mDate" class="form-control" required />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeManualModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="fas fa-save"></i> حفظ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ AI REPORT MODAL -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal" style="max-width:700px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reportModalTitle">تقرير الذكاء الاصطناعي</h3>
+        <button class="modal-close" onclick="document.getElementById('reportModal').classList.remove('open')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="reportModalContent" style="padding:1.5rem;"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ═══════════════════════════════════════════════════ THEME INIT -->
+  <script>
+  (function(){
+    var saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.body.setAttribute('data-theme', saved);
+    var icon = document.getElementById('themeIcon');
+    if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  })();
+  window.toggleTheme = function() {
+    var cur  = document.body.getAttribute('data-theme') || 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    document.body.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    var icon = document.getElementById('themeIcon');
+    if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  };
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════ AUTH (optional) -->
+  <script type="module">
+    import { i18n }               from './js/i18n.js';
+    import { initAuth, logout, applyAuthUI } from './js/auth.js';
+    window.i18n = i18n;
+    initAuth(
+      () => { applyAuthUI(true);  document.getElementById('loginNavLink').style.display = 'none'; },
+      () => { applyAuthUI(false); document.getElementById('loginNavLink').style.display = ''; }
+    );
+    window.handleLogout = async () => {
+      await logout();
+      showToast('تم تسجيل الخروج', 'success');
+    };
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════ MAIN GRADES LOGIC -->
+  <script>
+  // ── Constants ────────────────────────────────────────────────────────────
+  var STORAGE_KEY = 'betc_grading_history';
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function loadHistory() {
+    try {
+      var raw  = localStorage.getItem(STORAGE_KEY);
+      var data = raw ? JSON.parse(raw) : {};
+      return Array.isArray(data.grades) ? data.grades : [];
+    } catch (_) { return []; }
+  }
+
+  function saveHistory(arr) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ grades: arr })); } catch (_) {}
+  }
+
+  function pctToGrade(pct) {
+    if (pct >= 80) return 'D';
+    if (pct >= 55) return 'M';
+    if (pct >= 35) return 'P';
+    return 'U';
+  }
+
+  function gradeLabel(letter) {
+    return { D:'امتياز', M:'تفوق', P:'ناجح', U:'راسب' }[letter] || letter;
+  }
+
+  function pctBar(pct) {
+    var colour = pct >= 80 ? '#f59e0b' : pct >= 55 ? '#34d399' : pct >= 35 ? '#60a5fa' : '#f87171';
+    return '<span class="pct-bar-wrap"><span class="pct-bar-fill" style="width:' + Math.min(pct,100) + '%;background:' + colour + ';"></span></span>';
+  }
+
+  function showToast(msg, type) {
+    var c = document.getElementById('toastContainer');
+    if (!c) return;
+    var t = document.createElement('div');
+    t.className = 'toast toast-' + (type || 'success');
+    t.innerHTML = '<i class="fas fa-' + (type === 'error' ? 'times-circle' : 'check-circle') + '"></i> ' + msg;
+    c.appendChild(t);
+    requestAnimationFrame(function() { t.classList.add('show'); });
+    setTimeout(function() { t.classList.remove('show'); setTimeout(function() { t.remove(); }, 300); }, 3000);
+  }
+
+  function uniqueId() {
+    return Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  var _allGrades = [];
+
+  function renderTable(grades) {
+    var body    = document.getElementById('gradesBody');
+    var wrapper = document.getElementById('tableWrapper');
+    var empty   = document.getElementById('emptyState');
+    var stats   = document.getElementById('statsBar');
+    var clearBtn = document.getElementById('clearAllBtn');
+
+    if (!grades.length) {
+      wrapper.style.display = 'none';
+      stats.style.display   = 'none';
+      empty.style.display   = 'block';
+      clearBtn.style.display = 'none';
+      return;
+    }
+    empty.style.display   = 'none';
+    wrapper.style.display = 'block';
+    clearBtn.style.display = '';
+
+    // Stats bar
+    var counts = { D:0, M:0, P:0, U:0 };
+    var avg    = 0;
+    grades.forEach(function(g) { counts[g.letterGrade] = (counts[g.letterGrade]||0)+1; avg += (g.percentage||0); });
+    avg = grades.length ? Math.round(avg/grades.length) : 0;
+    stats.style.display = 'flex';
+    stats.innerHTML = [
+      { label:'إجمالي', val: grades.length, color:'var(--accent)' },
+      { label:'معدل النسبة', val: avg + '%', color:'#6366f1' },
+      { label:'D امتياز',   val: counts.D, color:'#f59e0b' },
+      { label:'M تفوق',     val: counts.M, color:'#34d399' },
+      { label:'P ناجح',     val: counts.P, color:'#60a5fa' },
+      { label:'U راسب',     val: counts.U, color:'#f87171' },
+    ].map(function(s) {
+      return '<div style="background:var(--bg-secondary);border-radius:10px;padding:.5rem .9rem;' +
+             'display:flex;align-items:center;gap:.5rem;font-size:.82rem;">' +
+             '<span style="font-weight:800;font-size:1.05rem;color:' + s.color + ';">' + s.val + '</span>' +
+             '<span style="color:var(--text-muted);">' + s.label + '</span></div>';
+    }).join('');
+
+    // Table rows
+    body.innerHTML = grades.map(function(g) {
+      var pct  = g.percentage != null ? g.percentage : (g.maxScore ? Math.round((g.score/g.maxScore)*100) : 0);
+      var ltr  = g.letterGrade || pctToGrade(pct);
+      var date = g.date ? new Date(g.date).toLocaleDateString('ar-SY') : '—';
+      var hasReport = !!(g.overallFeedback || (g.breakdown && g.breakdown.length));
+      return [
+        '<tr>',
+        '<td><strong>' + escHtml(g.studentName || '—') + '</strong></td>',
+        '<td>' + escHtml(g.subject || '—') + '</td>',
+        '<td>' + (g.score != null ? g.score + ' / ' + (g.maxScore||100) : '—') +
+          ' ' + pctBar(pct) + ' <span style="font-size:.76rem;color:var(--text-muted);">(' + pct + '%)</span></td>',
+        '<td><span class="grade-badge badge-' + ltr + '">' + ltr + '</span> <span style="font-size:.78rem;color:var(--text-muted);">' + gradeLabel(ltr) + '</span></td>',
+        '<td style="font-size:.82rem;">' + date + '</td>',
+        '<td>' + (hasReport
+          ? '<button class="report-btn" onclick="openReport(\'' + escAttr(g.id) + '\')"><i class="fas fa-robot"></i> تقرير</button>'
+          : '<span style="color:var(--text-muted);font-size:.8rem;">—</span>') + '</td>',
+        '<td><button class="delete-local-btn" onclick="deleteEntry(\'' + escAttr(g.id) + '\')"><i class="fas fa-trash"></i></button></td>',
+        '</tr>'
+      ].join('');
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function escAttr(s) { return String(s).replace(/'/g, "\\'"); }
+
+  // ── Load & filter ─────────────────────────────────────────────────────────
+  function loadAndRender() {
+    _allGrades = loadHistory();
+    rebuildSubjectFilter();
+    applyFilters();
+  }
+
+  function rebuildSubjectFilter() {
+    var sel     = document.getElementById('subjectFilter');
+    var current = sel.value;
+    var subjects = [...new Set(_allGrades.map(function(g){ return g.subject||''; }).filter(Boolean))];
+    sel.innerHTML = '<option value="">كل المواد</option>';
+    subjects.forEach(function(s) {
+      var o = document.createElement('option');
+      o.value = s; o.textContent = s;
+      sel.appendChild(o);
+    });
+    sel.value = current;
+  }
+
+  window.applyFilters = function() {
+    var q    = (document.getElementById('searchInput').value || '').toLowerCase();
+    var subj = document.getElementById('subjectFilter').value;
+    var ltr  = document.getElementById('gradeFilter').value;
+    var filtered = _allGrades.filter(function(g) {
+      var name = (g.studentName || '').toLowerCase();
+      var sub  = (g.subject || '').toLowerCase();
+      if (q && !name.includes(q) && !sub.includes(q)) return false;
+      if (subj && g.subject !== subj) return false;
+      if (ltr  && g.letterGrade !== ltr) return false;
+      return true;
+    });
+    renderTable(filtered);
+  };
+
+  // ── Delete ────────────────────────────────────────────────────────────────
+  window.deleteEntry = function(id) {
+    if (!confirm('حذف هذا السجل؟')) return;
+    var arr = loadHistory().filter(function(h) { return h.id !== id; });
+    saveHistory(arr);
+    showToast('تم الحذف', 'success');
+    loadAndRender();
+  };
+
+  window.confirmClearAll = function() {
+    if (!confirm('مسح جميع العلامات المحفوظة؟ لا يمكن التراجع.')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    showToast('تم مسح جميع العلامات', 'success');
+    loadAndRender();
+  };
+
+  // ── Report modal ──────────────────────────────────────────────────────────
+  window.openReport = function(id) {
+    var g = loadHistory().find(function(x) { return x.id === id; });
+    if (!g) return;
+
+    var pct  = g.percentage != null ? g.percentage : (g.maxScore ? Math.round((g.score/g.maxScore)*100) : 0);
+    var ltr  = g.letterGrade || pctToGrade(pct);
+    var dmpu = { D:'امتياز (Distinction)', M:'تفوق (Merit)', P:'ناجح (Pass)', U:'راسب (Ungraded)' };
+
+    document.getElementById('reportModalTitle').textContent = 'تقرير: ' + (g.studentName || '—');
+
+    var html = '<div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;' +
+               'background:var(--bg-secondary);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem;">' +
+      '<div style="text-align:center;flex:1;min-width:70px;">' +
+        '<div style="font-size:1.8rem;font-weight:800;color:var(--accent);">' +
+          (g.score != null ? g.score + '/' + (g.maxScore||100) : '—') + '</div>' +
+        '<div style="font-size:.75rem;color:var(--text-muted);">العلامة</div></div>' +
+      '<div style="text-align:center;flex:1;min-width:70px;">' +
+        '<div style="font-size:1.8rem;font-weight:800;color:var(--accent);">' + pct + '%</div>' +
+        '<div style="font-size:.75rem;color:var(--text-muted);">النسبة</div></div>' +
+      '<div style="text-align:center;flex:1;min-width:70px;">' +
+        '<span class="grade-badge badge-' + ltr + '" style="font-size:1.1rem;padding:.3rem 1rem;">' + ltr + '</span>' +
+        '<div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem;">' + (dmpu[ltr]||ltr) + '</div></div>' +
+      (g.subject ? '<div style="text-align:center;flex:1;min-width:70px;">' +
+        '<div style="font-size:.9rem;font-weight:700;">' + escHtml(g.subject) + '</div>' +
+        '<div style="font-size:.75rem;color:var(--text-muted);">المادة</div></div>' : '') +
+      '</div>';
+
+    // Breakdown
+    if (g.breakdown && g.breakdown.length) {
+      html += '<h4 style="margin-bottom:.6rem;font-size:.88rem;">' +
+              '<i class="fas fa-list-ol" style="color:var(--accent);margin-left:.35rem;"></i>تفصيل العلامات</h4>' +
+              '<div style="display:flex;flex-direction:column;gap:.3rem;margin-bottom:1.2rem;">';
+      g.breakdown.forEach(function(item) {
+        var p  = item.maxScore ? Math.round((item.score/item.maxScore)*100) : 0;
+        var fc = p >= 80 ? '#f59e0b' : p >= 55 ? '#34d399' : p >= 35 ? '#60a5fa' : '#f87171';
+        html += '<div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .7rem;' +
+                'background:var(--bg-secondary);border-radius:8px;">' +
+                '<span style="flex:1;font-size:.8rem;">' + escHtml(item.question||'') + '</span>' +
+                '<div class="pct-bar-wrap" style="width:80px;flex-shrink:0;">' +
+                  '<div class="pct-bar-fill" style="width:'+p+'%;background:'+fc+';"></div></div>' +
+                '<span style="font-size:.8rem;font-weight:700;min-width:48px;text-align:center;color:'+fc+';">' +
+                  item.score + '/' + item.maxScore + '</span></div>';
+        if (item.feedback)
+          html += '<div style="font-size:.74rem;color:var(--text-muted);padding:.1rem .7rem .25rem;">' + escHtml(item.feedback) + '</div>';
+      });
+      html += '</div>';
+    }
+
+    // Overall feedback
+    if (g.overallFeedback)
+      html += '<h4 style="margin-bottom:.5rem;font-size:.88rem;">' +
+              '<i class="fas fa-robot" style="color:var(--accent);margin-left:.35rem;"></i>تقييم الذكاء الاصطناعي</h4>' +
+              '<div style="background:var(--bg-secondary);padding:.85rem;border-radius:8px;' +
+              'font-size:.84rem;line-height:1.7;margin-bottom:1rem;">' + escHtml(g.overallFeedback) + '</div>';
+
+    // Strengths / improvements
+    if (g.strengths || g.improvements) {
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;">';
+      if (g.strengths)
+        html += '<div style="background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25);' +
+                'border-radius:10px;padding:.85rem;">' +
+                '<div style="font-weight:700;color:#34d399;margin-bottom:.35rem;font-size:.83rem;">' +
+                '<i class="fas fa-check-circle"></i> نقاط القوة</div>' +
+                '<div style="font-size:.8rem;line-height:1.6;">' + escHtml(g.strengths) + '</div></div>';
+      if (g.improvements)
+        html += '<div style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);' +
+                'border-radius:10px;padding:.85rem;">' +
+                '<div style="font-weight:700;color:#fbbf24;margin-bottom:.35rem;font-size:.83rem;">' +
+                '<i class="fas fa-lightbulb"></i> يحتاج تحسين</div>' +
+                '<div style="font-size:.8rem;line-height:1.6;">' + escHtml(g.improvements) + '</div></div>';
+      html += '</div>';
+    }
+
+    document.getElementById('reportModalContent').innerHTML = html;
+    document.getElementById('reportModal').classList.add('open');
+  };
+
+  // ── Manual add / edit ─────────────────────────────────────────────────────
+  window.openManualAdd = function() {
+    document.getElementById('editEntryId').value = '';
+    document.getElementById('manualForm').reset();
+    document.getElementById('mMaxScore').value = 100;
+    document.getElementById('mDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('manualModalTitle').textContent = 'إضافة علامة يدوياً';
+    document.getElementById('manualModal').classList.add('open');
+  };
+
+  window.openEditEntry = function(id) {
+    var g = loadHistory().find(function(x){ return x.id === id; });
+    if (!g) return;
+    document.getElementById('editEntryId').value    = id;
+    document.getElementById('mStudentName').value   = g.studentName || '';
+    document.getElementById('mSubject').value       = g.subject || '';
+    document.getElementById('mScore').value         = g.score != null ? g.score : '';
+    document.getElementById('mMaxScore').value      = g.maxScore || 100;
+    document.getElementById('mDate').value          = g.date ? g.date.slice(0,10) : '';
+    document.getElementById('manualModalTitle').textContent = 'تعديل علامة';
+    document.getElementById('manualModal').classList.add('open');
+  };
+
+  window.closeManualModal = function() {
+    document.getElementById('manualModal').classList.remove('open');
+  };
+
+  window.submitManual = function(e) {
+    e.preventDefault();
+    var id      = document.getElementById('editEntryId').value;
+    var name    = document.getElementById('mStudentName').value.trim();
+    var subject = document.getElementById('mSubject').value.trim();
+    var score   = parseFloat(document.getElementById('mScore').value);
+    var maxScore = parseFloat(document.getElementById('mMaxScore').value);
+    var date    = document.getElementById('mDate').value;
+
+    if (!name || !subject || isNaN(score) || isNaN(maxScore) || maxScore <= 0) {
+      showToast('يرجى ملء جميع الحقول بشكل صحيح', 'error');
+      return;
+    }
+    if (score > maxScore) { showToast('العلامة لا يمكن أن تتجاوز العلامة الكاملة', 'error'); return; }
+
+    var pct    = Math.round((score/maxScore)*100*10)/10;
+    var letter = pctToGrade(pct);
+    var arr    = loadHistory();
+
+    if (id) {
+      // Edit existing
+      var idx = arr.findIndex(function(x){ return x.id === id; });
+      if (idx !== -1) {
+        arr[idx] = Object.assign(arr[idx], { studentName:name, subject:subject, score:score, maxScore:maxScore, percentage:pct, letterGrade:letter, date:date });
+      }
+      showToast('تم التعديل', 'success');
+    } else {
+      // New entry
+      arr.unshift({
+        id: uniqueId(), studentName:name, subject:subject,
+        score:score, maxScore:maxScore, percentage:pct, letterGrade:letter,
+        date: date, overallFeedback:'', strengths:'', improvements:'', breakdown:[]
+      });
+      showToast('تمت الإضافة', 'success');
+    }
+
+    saveHistory(arr);
+    closeManualModal();
+    loadAndRender();
+  };
+
+  // ── Listen for changes made by AI assistant page ──────────────────────────
+  window.addEventListener('storage', function(e) {
+    if (e.key === STORAGE_KEY) loadAndRender();
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  loadAndRender();
+  </script>
+  <script src="js/animations.js"></script>
+
+</body>
+</html>

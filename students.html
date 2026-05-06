@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الطلاب — TF BETC AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links" id="navLinks">
+      <li><a href="index.html" class="nav-link" data-i18n="nav_home">الرئيسية</a></li>
+      <li><a href="students.html" class="nav-link active" data-i18n="nav_students">الطلاب</a></li>
+      <li><a href="grades.html" class="nav-link" data-i18n="nav_grades">العلامات</a></li>
+      <li><a href="ai-assistant.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-robot"></i> <span data-i18n="nav_ai">المساعد الذكي</span></a></li>
+      <li><a href="support.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-headset"></i> <span data-i18n="nav_support">الدعم الفني</span></a></li>
+      <li><a href="login.html" class="nav-link" data-i18n="nav_login" id="loginNavLink">تسجيل الدخول</a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="i18n.toggle()">EN</button>
+      <button class="btn-logout" id="logoutBtn" onclick="handleLogout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span data-i18n="nav_logout">تسجيل الخروج</span>
+      </button>
+      <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div class="container">
+        <div class="page-header-inner">
+          <div class="page-title-wrap">
+            <h1 data-i18n="students_title">الطلاب</h1>
+            <p data-i18n="students_subtitle">قائمة طلاب تخصص BETC IT</p>
+          </div>
+          <div class="admin-actions" id="adminActions">
+            <button class="btn btn-primary" onclick="openAddModal()">
+              <i class="fas fa-plus"></i>
+              <span data-i18n="btn_add_student">إضافة طالب</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <section class="section">
+      <div class="container">
+        <div class="toolbar">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" data-i18n="search_students" placeholder="البحث عن طالب..." oninput="filterStudents()" />
+          </div>
+        </div>
+        <div id="loadingWrap" class="loading-wrap"><div class="spinner"></div></div>
+        <div id="studentsGrid" class="students-grid" style="display:none;"></div>
+        <div id="emptyState" class="empty-state" style="display:none;">
+          <i class="fas fa-user-slash"></i>
+          <p data-i18n="no_students">لا يوجد طلاب بعد</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ADD / EDIT MODAL -->
+  <div class="modal-overlay" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle" data-i18n="modal_add_student">إضافة طالب جديد</h3>
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="studentForm" onsubmit="submitStudent(event)">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="editPhotoURL" />
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_name_ar">الاسم (عربي)</label>
+          <input type="text" id="nameAr" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_name_en">الاسم (إنجليزي)</label>
+          <input type="text" id="nameEn" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_student_num">الرقم الجامعي</label>
+          <input type="text" id="studentNum" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_photo">صورة الطالب</label>
+          <label class="file-upload" for="photoInput">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p data-i18n="upload_hint">اضغط لرفع صورة (JPG, PNG)</p>
+            <input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(this)" />
+          </label>
+          <div class="file-preview" id="filePreview">
+            <img id="photoPreview" src="" alt="preview" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal()" data-i18n="btn_cancel">إلغاء</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="submitBtn">
+            <i class="fas fa-save"></i>
+            <span data-i18n="btn_save">حفظ</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+(function(){
+  var saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.body.setAttribute('data-theme', saved);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+})();
+window.toggleTheme = function() {
+  var current = document.body.getAttribute('data-theme') || 'light';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.body.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+};
+</script>
+  <script type="module">
+    import { i18n } from './js/i18n.js';
+    import { initAuth, logout, applyAuthUI } from './js/auth.js';
+    import { listenStudents, addStudent, updateStudent, deleteStudent } from './js/students.js';
+
+    window.i18n = i18n;
+    let allStudents = [];
+    let isAdmin = false;
+
+    // Auth
+    initAuth(
+      () => {
+        isAdmin = true;
+        applyAuthUI(true);
+        document.getElementById('loginNavLink').style.display = 'none';
+      },
+      () => {
+        isAdmin = false;
+        applyAuthUI(false);
+        document.getElementById('loginNavLink').style.display = '';
+      }
+    );
+
+    window.handleLogout = async () => {
+      await logout();
+      showToast(i18n.t('toast_logout_success'), 'success');
+    };
+
+    // Load students
+    listenStudents((students) => {
+      allStudents = students;
+      renderStudents(students);
+    });
+
+    function renderStudents(students) {
+      const grid = document.getElementById('studentsGrid');
+      const empty = document.getElementById('emptyState');
+      const loading = document.getElementById('loadingWrap');
+      loading.style.display = 'none';
+
+      if (!students.length) {
+        grid.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      grid.style.display = 'grid';
+
+      grid.innerHTML = students.map(s => `
+        <div class="student-card">
+          <div class="student-avatar">
+            ${s.photoURL
+              ? `<img src="${s.photoURL}" alt="${s.name}" />`
+              : `<div class="avatar-placeholder"><i class="fas fa-user"></i></div>`}
+          </div>
+          <div class="student-name">${i18n.lang === 'ar' ? s.name : (s.nameEn || s.name)}</div>
+          <div class="student-num">${s.studentNumber}</div>
+          ${isAdmin ? `
+          <div class="student-actions">
+            <button class="btn btn-outline btn-sm" onclick="openEditModal('${s.id}')">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDelete('${s.id}', '${s.photoURL || ''}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    window.filterStudents = () => {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allStudents.filter(s =>
+        s.name?.toLowerCase().includes(q) ||
+        s.nameEn?.toLowerCase().includes(q) ||
+        s.studentNumber?.toLowerCase().includes(q)
+      );
+      renderStudents(filtered);
+    };
+
+    window.addEventListener('langChange', () => renderStudents(allStudents));
+
+    // Modal
+    window.openAddModal = () => {
+      document.getElementById('editId').value = '';
+      document.getElementById('editPhotoURL').value = '';
+      document.getElementById('studentForm').reset();
+      document.getElementById('filePreview').style.display = 'none';
+      document.getElementById('modalTitle').setAttribute('data-i18n', 'modal_add_student');
+      document.getElementById('modalTitle').textContent = i18n.t('modal_add_student');
+      document.getElementById('studentModal').classList.add('open');
+    };
+
+    window.openEditModal = (id) => {
+      const s = allStudents.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('editId').value = id;
+      document.getElementById('editPhotoURL').value = s.photoURL || '';
+      document.getElementById('nameAr').value = s.name || '';
+      document.getElementById('nameEn').value = s.nameEn || '';
+      document.getElementById('studentNum').value = s.studentNumber || '';
+      if (s.photoURL) {
+        document.getElementById('photoPreview').src = s.photoURL;
+        document.getElementById('filePreview').style.display = 'block';
+      } else {
+        document.getElementById('filePreview').style.display = 'none';
+      }
+      document.getElementById('modalTitle').textContent = i18n.t('modal_edit_student');
+      document.getElementById('studentModal').classList.add('open');
+    };
+
+    window.closeModal = () => {
+      document.getElementById('studentModal').classList.remove('open');
+    };
+
+    window.previewPhoto = (input) => {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          document.getElementById('photoPreview').src = e.target.result;
+          document.getElementById('filePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    };
+
+    window.submitStudent = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const oldPhotoURL = document.getElementById('editPhotoURL').value;
+      const photoFile = document.getElementById('photoInput').files[0] || null;
+      const data = {
+        name: document.getElementById('nameAr').value.trim(),
+        nameEn: document.getElementById('nameEn').value.trim(),
+        studentNumber: document.getElementById('studentNum').value.trim(),
+      };
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+      try {
+        if (id) {
+          await updateStudent(id, data, photoFile, oldPhotoURL);
+          showToast(i18n.t('toast_student_updated'), 'success');
+        } else {
+          await addStudent(data, photoFile);
+          showToast(i18n.t('toast_student_added'), 'success');
+        }
+        closeModal();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-save"></i> <span>${i18n.t('btn_save')}</span>`;
+      }
+    };
+
+    window.confirmDelete = async (id, photoURL) => {
+      if (!confirm(i18n.t('confirm_delete_student'))) return;
+      try {
+        await deleteStudent(id, photoURL);
+        showToast(i18n.t('toast_student_deleted'), 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.toggleMenu = () => document.getElementById('navLinks').classList.toggle('open');
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'times-circle'}"></i> ${msg}`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+  </script>
+  <script src="js/animations.js"></script>
+</body>
+</html>

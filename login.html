@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول — TF BETC AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links">
+      <li><a href="index.html" class="nav-link" data-i18n="nav_home">الرئيسية</a></li>
+      <li><a href="students.html" class="nav-link" data-i18n="nav_students">الطلاب</a></li>
+      <li><a href="grades.html" class="nav-link" data-i18n="nav_grades">العلامات</a></li>
+      <li><a href="ai-assistant.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-robot"></i> <span data-i18n="nav_ai">المساعد الذكي</span></a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="i18n.toggle()">EN</button>
+    </div>
+  </nav>
+
+  <div class="login-page" style="padding-top:70px;">
+    <div class="login-card">
+
+      <div class="login-logo">
+        <i class="fas fa-graduation-cap"></i>
+        <h2 data-i18n="login_title">تسجيل دخول الأستاذ</h2>
+        <p data-i18n="login_subtitle">لوحة تحكم المشرف</p>
+      </div>
+
+      <div class="alert alert-error" id="loginError">
+        <i class="fas fa-exclamation-circle"></i>
+        <span data-i18n="login_error">بيانات غير صحيحة. تحقق من البريد وكلمة المرور.</span>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_email">البريد الإلكتروني</label>
+          <input type="email" id="emailInput" class="form-control" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="label_password">كلمة المرور</label>
+          <input type="password" id="passwordInput" class="form-control" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" id="loginBtn">
+          <i class="fas fa-sign-in-alt"></i>
+          <span data-i18n="btn_login">تسجيل الدخول</span>
+        </button>
+      </form>
+
+      <div style="margin-top:1.5rem; text-align:center;">
+        <a href="index.html" style="color:var(--text-muted); font-size:0.85rem;">
+          <i class="fas fa-arrow-right"></i>
+          <span id="backLink">العودة للرئيسية</span>
+        </a>
+      </div>
+
+      <div style="margin-top:1rem; text-align:center;">
+        <button class="lang-btn" id="langBtn" onclick="i18n.toggle()">EN</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+(function(){
+  var saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.body.setAttribute('data-theme', saved);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+})();
+window.toggleTheme = function() {
+  var current = document.body.getAttribute('data-theme') || 'light';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.body.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+};
+</script>
+  <script type="module">
+    import { i18n } from './js/i18n.js';
+    import { login } from './js/auth.js';
+
+    window.i18n = i18n;
+
+    window.addEventListener('langChange', () => {
+      const backLink = document.getElementById('backLink');
+      if (backLink) backLink.textContent = i18n.lang === 'ar' ? 'العودة للرئيسية' : 'Back to Home';
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const btn = document.getElementById('loginBtn');
+      const errorEl = document.getElementById('loginError');
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      errorEl.classList.remove('show');
+
+      try {
+        await login(email, password);
+        showToast(i18n.t('toast_login_success'), 'success');
+        setTimeout(() => { window.location.href = 'index.html'; }, 800);
+      } catch (err) {
+        errorEl.classList.add('show');
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-sign-in-alt"></i> <span>${i18n.t('btn_login')}</span>`;
+      }
+    });
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'times-circle'}"></i> ${msg}`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+  </script>
+  <script src="js/animations.js"></script>
+</body>
+</html>

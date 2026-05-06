@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(mv \"/c/Users/Admin/Desktop/TF/data/rubrics/archive/Essay_Set_Descriptions/Essay_Set_Descriptions/\"*.docx \"/c/Users/Admin/Desktop/TF/data/rubrics/\")",
+      "Bash(mv \"/c/Users/Admin/Desktop/TF/data/rubrics/archive/Training_Materials/Training_Materials/\"*.pdf \"/c/Users/Admin/Desktop/TF/data/rubrics/\")",
+      "Bash(python -m pip install python-docx --quiet)",
+      "Bash(python -c \"from docx import Document; import io; print\\('python-docx OK'\\)\")"
+    ]
+  }
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TF BETC AI — الكلب يوسف </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links" id="navLinks">
+      <li><a href="index.html" class="nav-link active" data-i18n="nav_home">الرئيسية</a></li>
+      <li><a href="students.html" class="nav-link" data-i18n="nav_students">الطلاب</a></li>
+      <li><a href="grades.html" class="nav-link" data-i18n="nav_grades">العلامات</a></li>
+      <li><a href="ai-assistant.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-robot"></i> <span data-i18n="nav_ai">المساعد الذكي</span></a></li>
+      <li><a href="support.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-headset"></i> <span data-i18n="nav_support">الدعم الفني</span></a></li>
+      <li><a href="login.html" class="nav-link" data-i18n="nav_login" id="loginNavLink">تسجيل الدخول</a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="i18n.toggle()">EN</button>
+      <button class="btn-logout" id="logoutBtn" onclick="handleLogout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span data-i18n="nav_logout">تسجيل الخروج</span>
+      </button>
+      <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badge">
+        <i class="fas fa-star"></i>
+        <span data-i18n="hero_badge">منصة إدارة الطلاب</span>
+      </div>
+      <h1 data-i18n="hero_title">BETC IT — منصة إدارة الطلاب</h1>
+      <p data-i18n="hero_subtitle">نظام متكامل لإدارة بيانات الطلاب وعلاماتهم في تخصص تقنية المعلومات</p>
+      <div class="hero-btns">
+        <a href="students.html" class="btn btn-primary">
+          <i class="fas fa-users"></i>
+          <span data-i18n="hero_btn_students">عرض الطلاب</span>
+        </a>
+        <a href="grades.html" class="btn btn-outline">
+          <i class="fas fa-chart-bar"></i>
+          <span data-i18n="hero_btn_grades">عرض العلامات</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="container">
+        <div class="stats-grid" id="statsGrid">
+          <div>
+            <div class="stat-num" id="statStudents">—</div>
+            <div class="stat-label" id="statStudentsLabel">طالب مسجّل</div>
+          </div>
+          <div>
+            <div class="stat-num" id="statGrades">—</div>
+            <div class="stat-label" id="statGradesLabel">علامة مدخلة</div>
+          </div>
+          <div>
+            <div class="stat-num">12+</div>
+            <div class="stat-label" id="statSubjectsLabel">مادة دراسية</div>
+          </div>
+          <div>
+            <div class="stat-num">2</div>
+            <div class="stat-label" id="statYearsLabel">سنوات التخصص</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT PLATFORM -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title" data-i18n="about_platform_title">عن المنصة</h2>
+        <p class="section-subtitle" data-i18n="about_platform_subtitle">ما الذي يوفره هذا الموقع؟</p>
+        <div class="info-grid">
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-users"></i></div>
+            <h3 data-i18n="feature1_title">إدارة الطلاب</h3>
+            <p data-i18n="feature1_desc">رفع صور الطلاب وحفظ بياناتهم بسهولة</p>
+          </div>
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-chart-bar"></i></div>
+            <h3 data-i18n="feature2_title">تتبع العلامات</h3>
+            <p data-i18n="feature2_desc">إضافة وعرض علامات كل طالب لكل مادة</p>
+          </div>
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-lock"></i></div>
+            <h3 data-i18n="feature3_title">وصول آمن</h3>
+            <p data-i18n="feature3_desc">نظام تسجيل دخول خاص بالأستاذ فقط</p>
+          </div>
+          <div class="card">
+            <div class="card-icon"><i class="fas fa-language"></i></div>
+            <h3 data-i18n="feature4_title">ثنائي اللغة</h3>
+            <p data-i18n="feature4_desc">الموقع يدعم اللغة العربية والإنجليزية</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ABOUT BETC IT -->
+    <section class="section" style="background: var(--bg-secondary);">
+      <div class="container">
+        <h2 class="section-title" data-i18n="about_betc_title">عن تخصص BETC IT</h2>
+        <p class="section-subtitle" data-i18n="about_betc_subtitle">تعرف على تخصص تقنية المعلومات</p>
+        <div class="about-grid">
+          <div>
+            <p style="color:var(--text-secondary); margin-bottom:2rem; line-height:1.9;" data-i18n="betc_desc">
+              تخصص BETC IT هو برنامج تدريبي متخصص يهدف إلى تأهيل الطلاب في مجال تقنية المعلومات وإعدادهم لسوق العمل.
+            </p>
+            <div class="features-list">
+              <div class="feature-item">
+                <div class="feature-icon"><i class="fas fa-clock"></i></div>
+                <div class="feature-text">
+                  <h4 data-i18n="betc_duration">مدة التخصص</h4>
+                  <p data-i18n="betc_duration_val">سنتان</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon"><i class="fas fa-book"></i></div>
+                <div class="feature-text">
+                  <h4 data-i18n="betc_subjects">عدد المواد</h4>
+                  <p data-i18n="betc_subjects_val">+12 مادة</p>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon"><i class="fas fa-bullseye"></i></div>
+                <div class="feature-text">
+                  <h4 data-i18n="betc_goal">الهدف</h4>
+                  <p data-i18n="betc_goal_val">التأهيل المهني</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="about-visual">
+            <i class="fas fa-laptop-code"></i>
+            <h3>BETC IT</h3>
+            <p>Business & Education Training Certificate<br>in Information Technology</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- GRADES SYSTEM -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title" data-i18n="grades_system_title">نظام العلامات</h2>
+        <p class="section-subtitle" data-i18n="grades_system_subtitle">كيف يُحتسب المعدل؟</p>
+        <div class="info-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+          <div class="card" style="text-align:center;">
+            <div style="font-size:2rem; font-weight:800; color:#f59e0b; margin-bottom:0.5rem;">D</div>
+            <p>امتياز — 100%</p>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:2rem; font-weight:800; color:#34d399; margin-bottom:0.5rem;">M</div>
+            <p>تفوق — 80% إلى 99%</p>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:2rem; font-weight:800; color:#60a5fa; margin-bottom:0.5rem;">P</div>
+            <p>ناجح — 60% إلى 79%</p>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:2rem; font-weight:800; color:#f87171; margin-bottom:0.5rem;">U</div>
+            <p>راسب — أقل من 60%</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+(function(){
+  var saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.body.setAttribute('data-theme', saved);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+})();
+window.toggleTheme = function() {
+  var current = document.body.getAttribute('data-theme') || 'light';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.body.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+};
+</script>
+  <script type="module">
+    import { i18n } from './js/i18n.js';
+    import { initAuth, logout, applyAuthUI } from './js/auth.js';
+    import { db } from './js/firebase-config.js';
+    import { collection, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    window.i18n = i18n;
+
+    // Auth
+    initAuth(
+      (user) => {
+        applyAuthUI(true);
+        document.getElementById('loginNavLink').style.display = 'none';
+      },
+      () => {
+        applyAuthUI(false);
+        document.getElementById('loginNavLink').style.display = '';
+      }
+    );
+
+    window.handleLogout = async () => {
+      await logout();
+      showToast(i18n.t('toast_logout_success'), 'success');
+    };
+
+    // Stats
+    async function loadStats() {
+      try {
+        const [sc, gc] = await Promise.all([
+          getCountFromServer(collection(db, 'students')),
+          getCountFromServer(collection(db, 'grades'))
+        ]);
+        document.getElementById('statStudents').textContent = sc.data().count;
+        document.getElementById('statGrades').textContent = gc.data().count;
+      } catch (_) { /* Firebase not configured yet */ }
+    }
+    loadStats();
+
+    // Lang change → update stat labels
+    function updateStatLabels() {
+      const isEn = i18n.lang === 'en';
+      document.getElementById('statStudentsLabel').textContent = isEn ? 'Registered Students' : 'طالب مسجّل';
+      document.getElementById('statGradesLabel').textContent = isEn ? 'Grades Entered' : 'علامة مدخلة';
+      document.getElementById('statSubjectsLabel').textContent = isEn ? 'Subjects' : 'مادة دراسية';
+      document.getElementById('statYearsLabel').textContent = isEn ? 'Years' : 'سنوات التخصص';
+    }
+    window.addEventListener('langChange', updateStatLabels);
+
+    // Menu toggle
+    window.toggleMenu = () => {
+      document.getElementById('navLinks').classList.toggle('open');
+    };
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'times-circle'}"></i> ${msg}`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+  </script>
+  <script src="js/animations.js"></script>
+</body>
+</html>

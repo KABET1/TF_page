@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المساعد الذكي — TF BETC AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>if(typeof pdfjsLib!=='undefined') pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/ai-assistant.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+  /* ══════════════════════════════════════════
+     ChatGPT-style Thinking Animation
+  ══════════════════════════════════════════ */
+  .ai-thinking-panel {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+
+  /* Header row — pulsing dot + title + chevron */
+  .thinking-panel-header {
+    display: flex; align-items: center; gap: .65rem;
+    padding: .75rem 1rem;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+    transition: background .15s;
+  }
+  .thinking-panel-header:hover { background: var(--bg-primary); }
+
+  .thinking-pulse-ring {
+    position: relative; width: 10px; height: 10px; flex-shrink: 0;
+  }
+  .thinking-pulse-ring::before,
+  .thinking-pulse-ring::after {
+    content: '';
+    position: absolute; inset: 0; border-radius: 50%;
+  }
+  .thinking-pulse-ring::before {
+    background: var(--accent);
+    animation: tp-beat 1.4s ease infinite;
+  }
+  .thinking-pulse-ring::after {
+    border: 2px solid var(--accent);
+    animation: tp-ring 1.4s ease infinite;
+    inset: -4px;
+  }
+  @keyframes tp-beat {
+    0%,100%{transform:scale(1);opacity:1}
+    50%{transform:scale(.7);opacity:.5}
+  }
+  @keyframes tp-ring {
+    0%{transform:scale(.5);opacity:.9}
+    100%{transform:scale(1.8);opacity:0}
+  }
+  .thinking-panel-header.done .thinking-pulse-ring::after { animation: none; }
+  .thinking-panel-header.done .thinking-pulse-ring::before { background: #10b981; animation: none; }
+
+  .thinking-title {
+    flex: 1; font-size: .88rem; font-weight: 700;
+    color: var(--text-primary);
+  }
+  .thinking-toggle-icon {
+    color: var(--text-muted); font-size: .78rem;
+    transition: transform .25s;
+  }
+  .ai-thinking-panel.collapsed .thinking-toggle-icon { transform: rotate(-90deg); }
+  [dir="ltr"] .ai-thinking-panel.collapsed .thinking-toggle-icon { transform: rotate(90deg); }
+
+  /* Steps container */
+  .thinking-steps-wrap {
+    padding: .85rem 1rem .5rem;
+    max-height: 360px;
+    overflow-y: auto;
+    transition: max-height .35s ease, padding .25s;
+  }
+  .ai-thinking-panel.collapsed .thinking-steps-wrap {
+    max-height: 0; padding: 0 1rem; overflow: hidden;
+  }
+
+  /* Individual step */
+  .th-step {
+    display: flex; align-items: flex-start; gap: .6rem;
+    margin-bottom: .55rem;
+    opacity: 0; transform: translateY(7px);
+    animation: th-appear .28s ease forwards;
+  }
+  @keyframes th-appear {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .th-step-icon {
+    width: 18px; height: 18px; flex-shrink: 0; margin-top: .05rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* Spinning loader for active step */
+  .th-spin {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: th-rotate .7s linear infinite;
+  }
+  @keyframes th-rotate { to { transform: rotate(360deg); } }
+
+  .th-step-text {
+    font-size: .865rem; line-height: 1.55;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+  .th-step.active .th-step-text { color: var(--text-primary); font-weight: 600; }
+  .th-step.done .th-step-text { color: var(--text-muted); }
+  .th-step.error .th-step-text { color: #f87171; }
+
+  /* Sub-detail line (smaller, indented) */
+  .th-step-detail {
+    font-size: .78rem; color: var(--text-muted);
+    margin-top: .15rem; line-height: 1.4;
+  }
+
+  /* Typing cursor effect on active step */
+  .th-cursor {
+    display: inline-block; width: 2px; height: .85em;
+    background: var(--accent); margin-right: 2px;
+    vertical-align: middle;
+    animation: th-blink .7s steps(1) infinite;
+  }
+  @keyframes th-blink { 50% { opacity: 0; } }
+
+  /* Summary footer shown when done */
+  .thinking-summary {
+    padding: .5rem 1rem .75rem;
+    font-size: .78rem; color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .thinking-summary i { color: #10b981; }
+
+  /* Batch progress bar */
+  .batch-progress-bar { height: 6px; background: var(--bg-secondary); border-radius: 99px; overflow: hidden; }
+  .batch-progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; width: 0%; }
+
+  /* ══════════════════════════════════════════
+     Rubric vs Report — Split View
+  ══════════════════════════════════════════ */
+  .rv-container {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) {
+    .rv-container { grid-template-columns: 1fr; }
+  }
+
+  .rv-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+
+  .rv-panel-header {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .6rem .9rem;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    font-size: .82rem; font-weight: 700;
+    color: var(--text-primary);
+  }
+  .rv-panel-header i { color: var(--accent); }
+
+  .rv-badge {
+    margin-inline-start: auto;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50px;
+    padding: 1px 8px;
+    font-size: .7rem; font-weight: 800;
+  }
+
+  /* Rubric criteria list */
+  .rv-criteria-list {
+    padding: .6rem;
+    display: flex; flex-direction: column; gap: .35rem;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  .rv-criterion {
+    display: flex; align-items: flex-start; gap: .45rem;
+    padding: .5rem .65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    transition: background .5s ease, border-color .5s ease;
+    font-size: .78rem; line-height: 1.5;
+    color: var(--text-secondary);
+    cursor: default;
+  }
+  .rv-criterion.rv-found    { background: rgba(52,211,153,.10); border-color: rgba(52,211,153,.45); color: var(--text-primary); }
+  .rv-criterion.rv-partial  { background: rgba(251,191,36,.10); border-color: rgba(251,191,36,.45); color: var(--text-primary); }
+  .rv-criterion.rv-missing  { background: rgba(248,113,113,.10); border-color: rgba(248,113,113,.45); color: var(--text-muted); }
+  .rv-criterion.rv-checking {
+    background: rgba(249,115,22,.12);
+    border-color: #f97316;
+    color: var(--text-primary);
+    animation: rv-pulse-check 1s ease infinite;
+  }
+  @keyframes rv-pulse-check {
+    0%,100% { box-shadow: 0 0 0 2px rgba(249,115,22,.15); }
+    50%      { box-shadow: 0 0 0 6px rgba(249,115,22,.28); }
+  }
+  /* Highlighted text in the report panel */
+  /* keyword-level highlights (used during scanning animation) */
+  .rv-report-body mark.rv-hl-orange { background:#fed7aa; border-radius:3px; padding:0 3px; transition:background .4s; }
+  .rv-report-body mark.rv-hl-green  { background:#bbf7d0; border-radius:3px; padding:0 3px; }
+  .rv-report-body mark.rv-hl-yellow { background:#fef9c3; border-radius:3px; padding:0 2px; }
+  .rv-report-body mark.rv-hl-red    { background:#fee2e2; border-radius:3px; padding:0 2px; }
+
+  /* full-line highlights (final render) */
+  .rv-report-body mark.rv-line-green {
+    display: block;
+    background: #dcfce7;
+    border-right: 4px solid #22c55e;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-weight: 700;
+    color: #14532d;
+  }
+  .rv-report-body mark.rv-line-orange {
+    display: block;
+    background: #fff7ed;
+    border-right: 4px solid #f97316;
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: #7c2d12;
+  }
+
+  .rv-crit-icon   { font-size: .85rem; flex-shrink: 0; margin-top: .05rem; }
+  .rv-crit-text   { flex: 1; }
+  .rv-crit-score  { font-weight: 800; flex-shrink: 0; font-size: .75rem; white-space: nowrap; }
+  .rv-found   .rv-crit-score { color: #34d399; }
+  .rv-partial .rv-crit-score { color: #fbbf24; }
+  .rv-missing .rv-crit-score { color: #f87171; }
+
+  /* Legend strip */
+  .rv-legend {
+    display: flex; gap: .7rem; flex-wrap: wrap;
+    padding: .4rem .9rem;
+    border-top: 1px solid var(--border);
+    font-size: .7rem; color: var(--text-muted);
+  }
+  .rv-legend span { display: flex; align-items: center; gap: .3rem; }
+
+  /* Report panel body */
+  .rv-report-body {
+    padding: 1rem 1.1rem;
+    max-height: 500px;
+    overflow-y: auto;
+    font-size: .85rem;
+    line-height: 2;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .rv-report-body.has-html { white-space: normal; line-height: 1.8; }
+  .rv-report-body.has-html p { margin-bottom: .6rem; }
+  .rv-report-body.has-html h1,.rv-report-body.has-html h2,.rv-report-body.has-html h3 {
+    font-weight: 700; margin: .8rem 0 .3rem;
+  }
+  .rv-report-body.has-html table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  .rv-report-body.has-html td, .rv-report-body.has-html th {
+    border: 1px solid var(--border); padding: .35rem .5rem;
+  }
+
+  /* Loading shimmer inside report panel */
+  .rv-shimmer {
+    height: 14px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-card) 50%, var(--bg-secondary) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    margin-bottom: .6rem;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  </style>
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links" id="navLinks">
+      <li><a href="index.html" class="nav-link" id="navHome">الرئيسية</a></li>
+      <li><a href="students.html" class="nav-link" id="navStudents">الطلاب</a></li>
+      <li><a href="grades.html" class="nav-link" id="navGrades">العلامات</a></li>
+      <li><a href="ai-assistant.html" class="nav-link active" style="color:var(--accent-light);">
+        <i class="fas fa-robot"></i> <span id="navAi">المساعد الذكي</span>
+      </a></li>
+      <li><a href="support.html" class="nav-link" style="color:var(--accent-light);"><i class="fas fa-headset"></i> <span id="navSupport">الدعم الفني</span></a></li>
+      <li><a href="login.html" class="nav-link" id="navLogin">تسجيل الدخول</a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+      <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div class="container">
+        <div class="page-header-inner">
+          <div class="page-title-wrap">
+            <h1><i class="fas fa-robot" style="color:var(--accent);"></i> <span id="pageTitle">المساعد الذكي</span></h1>
+            <p id="pageSubtitle" style="color:var(--text-muted);margin-top:0.3rem;">تصحيح تلقائي احترافي بالذكاء الاصطناعي — طالب واحد أو دفعة كاملة</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;">
+            <span style="font-size:0.8rem;color:var(--text-muted);" id="poweredBy">مدعوم بـ</span>
+            <span class="ai-badge">AI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="container">
+
+        <!-- AI STATUS BAR — hidden from UI, kept for internal status checks -->
+        <div class="ai-status-bar" style="display:none;">
+          <div class="ai-status-dot" id="apiStatusDot"></div>
+          <div>
+            <div class="ai-status-title" id="apiStatusTitle">الذكاء الاصطناعي متصل ✓</div>
+            <div class="ai-status-sub" id="apiStatusSub">نموذج الذكاء الاصطناعي جاهز</div>
+          </div>
+          <span class="ai-badge" style="margin-right:auto;">Groq</span>
+        </div>
+
+        <!-- MODE TABS hidden — batch removed -->
+        <div class="mode-tabs" style="display:none;">
+          <button class="mode-tab active" id="tabSingle" onclick="switchMode('single')">
+            <i class="fas fa-user"></i> <span id="tabSingleLabel">تصحيح طالب واحد</span>
+          </button>
+          <button class="mode-tab" id="tabBatch" onclick="switchMode('batch')">
+            <i class="fas fa-users"></i> <span id="tabBatchLabel">Batch — تصحيح متعدد</span>
+          </button>
+        </div>
+
+        <!-- ===== MAIN GRADING LAYOUT ===== -->
+        <div class="grading-layout">
+
+          <!-- ======= SIDEBAR ======= -->
+          <aside class="grading-sidebar">
+
+            <!-- ══ SCENARIO FILE SECTION (NEW) ══ -->
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">
+                <i class="fas fa-scroll" style="color:#a78bfa;"></i>
+                ١ — <span id="sideScenarioTitle">ملف السيناريو (الواجب)</span>
+                <span style="font-size:0.7rem;font-weight:400;color:#a78bfa;margin-right:auto;background:#a78bfa18;padding:2px 7px;border-radius:10px;" id="scenarioBadge">يرفع دقة التصحيح</span>
+              </h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin:0 0 0.6rem;" id="scenarioHintText">ارفع ملف السيناريو — وهو الواجب الذي طُلب من الطالب تنفيذه (كل المهام المطلوبة)</p>
+
+              <!-- Scenario Tabs -->
+              <div class="rubric-tabs">
+                <button class="rubric-tab active" id="scTabFile" onclick="switchScenarioTab('file')">
+                  <i class="fas fa-file-import"></i> <span id="scTabFileLabel">ملف</span>
+                </button>
+                <button class="rubric-tab" id="scTabText" onclick="switchScenarioTab('text')">
+                  <i class="fas fa-pen"></i> <span id="scTabTextLabel">نص يدوي</span>
+                </button>
+              </div>
+
+              <!-- Scenario File Upload -->
+              <input type="file" id="scenarioFileInput" accept=".docx,.doc,.pdf,.xlsx,.xls,.txt,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="handleScenarioFile(this)" />
+              <div id="scenarioFileArea">
+                <div class="upload-zone" onclick="document.getElementById('scenarioFileInput').click()" style="padding:1.2rem;margin-top:0.6rem;cursor:pointer;border-color:#a78bfa44;">
+                  <i class="fas fa-scroll" style="font-size:1.5rem;color:#a78bfa;"></i>
+                  <p style="margin:0.4rem 0 0;font-size:0.82rem;" id="scenarioUploadHint">ارفع ملف السيناريو (.docx / .pdf / صور JPG·PNG)</p>
+                </div>
+                <div class="file-chip" id="scenarioChip">
+                  <i class="fas fa-scroll" style="color:#a78bfa;"></i>
+                  <span id="scenarioFileName">—</span>
+                  <button onclick="clearScenarioFile()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);margin-right:auto;"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+
+              <!-- Scenario Manual Text -->
+              <div id="scenarioTextArea" style="display:none;">
+                <textarea id="scenarioManualInput" class="rubric-area" style="margin-top:0.6rem;" placeholder="الصق هنا نص السيناريو / الواجب (كل المهام المطلوبة من الطالب)..."></textarea>
+              </div>
+            </div>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Rubric Section -->
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">
+                <i class="fas fa-list-check" style="color:var(--accent);"></i>
+                ٢ — <span id="sideRubricTitle">دليل المواصفات (معايير التقييم)</span>
+              </h3>
+
+              <!-- Rubric Tabs -->
+              <div class="rubric-tabs">
+                <button class="rubric-tab active" id="rtabFile" onclick="switchRubricTab('file')">
+                  <i class="fas fa-file-word"></i> <span id="rtabFileLabel">ملف Word</span>
+                </button>
+                <button class="rubric-tab" id="rtabText" onclick="switchRubricTab('text')">
+                  <i class="fas fa-pen"></i> <span id="rtabTextLabel">نص يدوي</span>
+                </button>
+              </div>
+
+              <!-- Rubric File Upload -->
+              <input type="file" id="rubricFileInput" accept=".docx,.doc,.pdf,.xlsx,.xls,.txt,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="handleRubricFile(this)" />
+              <div id="rubricFileArea">
+                <div class="upload-zone" id="rubricZone" onclick="document.getElementById('rubricFileInput').click()" style="padding:1.2rem;margin-top:0.6rem;cursor:pointer;">
+                  <i class="fas fa-cloud-upload-alt" style="font-size:1.5rem;color:var(--accent);"></i>
+                  <p id="rubricUploadHint" style="margin:0.4rem 0 0;font-size:0.82rem;">ارفع ملف الروبريك (.docx / .pdf / .xlsx / .txt / صور JPG·PNG)</p>
+                </div>
+                <div class="file-chip" id="rubricChip">
+                  <i class="fas fa-file-word" style="color:#2b579a;"></i>
+                  <span id="rubricFileName">—</span>
+                  <button onclick="clearRubricFile()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);margin-right:auto;"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+
+              <!-- Rubric Manual Text -->
+              <div id="rubricTextArea" style="display:none;">
+                <textarea id="rubricManualInput" class="rubric-area" style="margin-top:0.6rem;" placeholder="اكتب معايير التصحيح هنا...
+مثال:
+السؤال 1 — تعريف الشبكات: 20 نقطة
+السؤال 2 — بروتوكولات TCP/IP: 30 نقطة
+..."></textarea>
+              </div>
+            </div>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Model Answer Section (نموذج الإجابة المرجعية) -->
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">
+                <i class="fas fa-key" style="color:#22c55e;"></i>
+                ٣ — <span>نموذج الإجابة المرجعية</span>
+                <span style="font-size:0.7rem;font-weight:400;color:#22c55e;margin-right:auto;background:#22c55e18;padding:2px 7px;border-radius:10px;">يحسّن الدقة</span>
+              </h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin:0 0 0.6rem;">ارفع نموذج الإجابة الصحيحة — الذكاء الاصطناعي سيقارن إجابة الطالب بها مباشرة</p>
+
+              <!-- Model Answer Tabs -->
+              <div class="rubric-tabs">
+                <button class="rubric-tab active" id="matFile" onclick="switchModelAnswerTab('file')">
+                  <i class="fas fa-file-import"></i> ملف
+                </button>
+                <button class="rubric-tab" id="matText" onclick="switchModelAnswerTab('text')">
+                  <i class="fas fa-pen"></i> نص يدوي
+                </button>
+              </div>
+
+              <!-- Model Answer File Upload -->
+              <input type="file" id="modelAnswerFileInput" accept=".docx,.doc,.pdf,.xlsx,.xls,.txt,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="handleModelAnswerFile(this)" />
+              <div id="modelAnswerFileArea">
+                <div class="upload-zone" onclick="document.getElementById('modelAnswerFileInput').click()" style="padding:1.2rem;margin-top:0.6rem;cursor:pointer;border-color:#22c55e44;">
+                  <i class="fas fa-file-import" style="font-size:1.5rem;color:#22c55e;"></i>
+                  <p style="margin:0.4rem 0 0;font-size:0.82rem;">ارفع دليل المواصفات (.docx / .pdf / صور JPG·PNG)</p>
+                </div>
+                <div class="file-chip" id="modelAnswerChip">
+                  <i class="fas fa-file-import" style="color:#22c55e;"></i>
+                  <span id="modelAnswerFileName">—</span>
+                  <button onclick="clearModelAnswerFile()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);margin-right:auto;"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+
+              <!-- Model Answer Manual Text -->
+              <div id="modelAnswerTextArea" style="display:none;">
+                <textarea id="modelAnswerManualInput" class="rubric-area" style="margin-top:0.6rem;" placeholder="الصق هنا نموذج الإجابة الصحيحة أو النقاط الرئيسية المطلوبة..."></textarea>
+              </div>
+            </div>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Settings Section -->
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">
+                <i class="fas fa-sliders-h" style="color:var(--accent);"></i>
+                ٤ — <span id="sideSettingsTitle">إعدادات التصحيح</span>
+              </h3>
+
+              <div class="settings-group">
+                <label id="labelSubject">المادة</label>
+                <input type="text" id="subjectInput" class="form-control" placeholder="مثال: شبكات الحاسوب" />
+              </div>
+              <div class="settings-group">
+                <label id="labelTotalMarks">العلامة الكاملة</label>
+                <input type="number" id="totalMarksInput" class="form-control" value="100" min="1" />
+              </div>
+
+              <!-- ── Learning Objective Filter ── -->
+              <div class="settings-group" style="margin-top:.6rem;">
+                <label id="labelObjective" style="font-size:.8rem;margin-bottom:.4rem;display:block;">
+                  <i class="fas fa-filter" style="color:var(--accent);margin-left:.3rem;"></i>
+                  <span id="labelObjectiveText">هدف التعلم المطلوب تصحيحه</span>
+                </label>
+                <div class="lo-filter-row" id="loFilterRow">
+                  <button class="lo-btn lo-active" data-lo="all"  onclick="setLO(this)">الكل</button>
+                  <button class="lo-btn"           data-lo="أ"    onclick="setLO(this)">أ</button>
+                  <button class="lo-btn"           data-lo="ب"    onclick="setLO(this)">ب</button>
+                  <button class="lo-btn"           data-lo="ج"    onclick="setLO(this)">ج</button>
+                  <button class="lo-btn"           data-lo="د"    onclick="setLO(this)">د</button>
+                  <button class="lo-btn"           data-lo="ه"    onclick="setLO(this)">ه</button>
+                </div>
+                <div id="loPreview" style="display:none;margin-top:.45rem;padding:.35rem .6rem;background:var(--bg-secondary);border-radius:7px;font-size:.75rem;color:var(--accent);border:1px solid var(--accent)44;"></div>
+              </div>
+            </div>
+
+            <!-- ====== SINGLE MODE — Student File ====== -->
+            <div id="singlePanel">
+              <div class="sidebar-divider"></div>
+              <div class="sidebar-section">
+                <h3 class="sidebar-heading">
+                  <i class="fas fa-user-graduate" style="color:var(--accent);"></i>
+                  ٥ — <span id="sideStudentTitle">ملف إجابة الطالب</span>
+                </h3>
+                <div class="settings-group">
+                  <label id="labelStudentName">اسم الطالب</label>
+                  <input type="text" id="studentNameInput" class="form-control" placeholder="اكتب اسم الطالب..." />
+                </div>
+                <input type="file" id="answerFileInput" accept=".docx,.doc,.pdf,.xlsx,.xls,.txt,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="handleAnswerFile(this)" />
+                <div class="upload-zone" id="answerZone" onclick="document.getElementById('answerFileInput').click()" style="padding:1.2rem;margin-top:0.4rem;cursor:pointer;">
+                  <i class="fas fa-file-alt" style="font-size:1.5rem;color:#6366f1;"></i>
+                  <p id="answerUploadHint" style="margin:0.4rem 0 0;font-size:0.82rem;">ارفع ملف الإجابة (.docx / .pdf / .txt / صور JPG·PNG)</p>
+                </div>
+                <div class="file-chip" id="answerChip">
+                  <i class="fas fa-file-alt" style="color:#6366f1;"></i>
+                  <span id="answerFileName">—</span>
+                  <button onclick="clearAnswerFile()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);margin-right:auto;"><i class="fas fa-times"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ====== BATCH MODE — Students List ====== -->
+            <div id="batchPanel" style="display:none;">
+              <div class="sidebar-divider"></div>
+              <div class="sidebar-section">
+                <h3 class="sidebar-heading">
+                  <i class="fas fa-users" style="color:var(--accent);"></i>
+                  <span id="sideBatchTitle">قائمة الطلاب</span>
+                  <span class="batch-count-badge" id="batchCountBadge">0</span>
+                </h3>
+
+                <!-- Add student row -->
+                <div class="batch-add-row">
+                  <input type="text" id="batchStudentName" class="form-control" placeholder="اسم الطالب" style="flex:1;" />
+                  <input type="file" id="batchStudentFile" accept=".docx,.doc,.pdf,.xlsx,.xls,.txt,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="handleBatchFile(this)" />
+                  <button class="btn btn-outline btn-sm" onclick="document.getElementById('batchStudentFile').click()" style="white-space:nowrap;">
+                    <i class="fas fa-paperclip"></i> <span id="batchPickFile">ملف</span>
+                  </button>
+                  <button class="btn btn-primary btn-sm" onclick="addBatchStudent()" id="batchAddBtn">
+                    <i class="fas fa-plus"></i>
+                  </button>
+                </div>
+
+                <div id="batchStudentsList" class="batch-students-list"></div>
+
+                <button class="btn btn-outline btn-sm" onclick="clearBatch()" id="btnClearBatch" style="margin-top:0.5rem;width:100%;justify-content:center;">
+                  <i class="fas fa-trash"></i> <span id="clearBatchLabel">مسح الكل</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Teacher Notes -->
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">
+                <i class="fas fa-chalkboard-teacher" style="color:var(--accent);"></i>
+                ٦ — <span id="sideTeacherTitle">ملاحظات المعلم للذكاء الاصطناعي</span>
+              </h3>
+              <textarea id="teacherNotesInput" class="rubric-area" rows="3"
+                style="margin-top:0.4rem;font-size:0.83rem;"
+                placeholder="مثال: ركّز على النقاط التقنية، تجاهل الأخطاء الإملائية، أعطِ أهمية لأسلوب الكتابة..."></textarea>
+            </div>
+
+            <!-- Analyze Button -->
+            <button class="btn btn-primary btn-analyze" id="analyzeBtn" onclick="startGrading()">
+              <i class="fas fa-magic"></i>
+              <span id="btnAnalyze">تصحيح تلقائي بالذكاء الاصطناعي</span>
+            </button>
+
+          </aside>
+
+          <!-- ======= RESULTS PANEL ======= -->
+          <div class="grading-results">
+
+            <div class="results-header">
+              <h3>
+                <i class="fas fa-chart-pie" style="color:var(--accent);"></i>
+                <span id="resultsTitle">نتيجة التصحيح</span>
+              </h3>
+              <div id="resultsBadge" style="display:none;">
+                <span id="gradeLetterBadge" class="grade-badge" style="font-size:1.1rem;padding:0.4rem 1.1rem;">—</span>
+              </div>
+            </div>
+
+            <div class="results-body" id="resultsBody">
+
+              <!-- Welcome State -->
+              <div class="ai-welcome" id="welcomeState">
+                <div class="ai-icon"><i class="fas fa-robot"></i></div>
+                <h3 id="welcomeTitle">مساعد التصحيح الذكي</h3>
+                <p id="welcomeText">ارفع ملف الروبريك وملف إجابة الطالب، ثم اضغط "تصحيح تلقائي" وسيقوم الذكاء الاصطناعي بتصحيحه فوراً.</p>
+                <div class="welcome-steps">
+                  <div class="step-item"><div class="step-num">١</div><span id="step1Label">ارفع معايير التصحيح</span></div>
+                  <div class="step-arrow"><i class="fas fa-arrow-left"></i></div>
+                  <div class="step-item"><div class="step-num">٢</div><span id="step2Label">ارفع ملف الإجابة</span></div>
+                  <div class="step-arrow"><i class="fas fa-arrow-left"></i></div>
+                  <div class="step-item"><div class="step-num">٣</div><span id="step3Label">اضغط تصحيح</span></div>
+                </div>
+              </div>
+
+              <!-- Thinking State — ChatGPT style -->
+              <div class="ai-thinking" id="thinkingState">
+
+                <!-- Main thinking panel -->
+                <div class="ai-thinking-panel" id="thinkingPanel">
+                  <div class="thinking-panel-header" id="thinkingPanelHeader" onclick="toggleThinkingPanel()">
+                    <div class="thinking-pulse-ring" id="thinkingPulse"></div>
+                    <span class="thinking-title" id="thinkingTitle">الذكاء الاصطناعي يفكر...</span>
+                    <i class="fas fa-chevron-down thinking-toggle-icon" id="thinkingChevron"></i>
+                  </div>
+                  <div class="thinking-steps-wrap" id="thinkingStepsWrap">
+                    <div id="thinkingSteps"><!-- steps injected by JS --></div>
+                  </div>
+                  <div class="thinking-summary" id="thinkingSummary" style="display:none;">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="thinkingSummaryText"></span>
+                  </div>
+                </div>
+
+                <!-- Batch progress bar (shown only in batch mode) -->
+                <div id="batchProgress" style="display:none;margin-top:1rem;width:100%;">
+                  <div class="batch-progress-bar"><div class="batch-progress-fill" id="batchProgressFill"></div></div>
+                  <div style="text-align:center;font-size:0.82rem;color:var(--text-muted);margin-top:0.4rem;" id="batchProgressText"></div>
+                </div>
+
+              </div>
+
+              <!-- Single Result -->
+              <div id="singleResult" style="display:none;">
+
+                <!-- ══ SPLIT VIEW: Rubric (right-small) + Report (left-large) ══ -->
+                <div class="rv-container" id="rvSplit" style="display:none;">
+
+                  <!-- دليل المواصفات — العمود الصغير على اليمين -->
+                  <div class="rv-panel" id="rvRubricPanel">
+                    <div class="rv-panel-header">
+                      <i class="fas fa-list-check"></i>
+                      <span id="rvRubricTitle">دليل المواصفات</span>
+                      <span class="rv-badge" id="rvBadge">0</span>
+                    </div>
+                    <div class="rv-criteria-list" id="rvCriteriaList">
+                      <!-- criteria injected by JS -->
+                    </div>
+                    <div class="rv-legend">
+                      <span><span style="color:#34d399;">🟢</span> موجود</span>
+                      <span><span style="color:#fbbf24;">🟡</span> جزئي</span>
+                      <span><span style="color:#f87171;">🔴</span> مفقود</span>
+                    </div>
+                  </div>
+
+                  <!-- تقرير الطالب — العمود الكبير على اليسار -->
+                  <div class="rv-panel" id="rvReportPanel">
+                    <div class="rv-panel-header">
+                      <i class="fas fa-file-alt"></i>
+                      <span id="rvReportTitle">تقرير الطالب</span>
+                      <span id="rvReportName" style="margin-inline-start:auto;font-size:.72rem;color:var(--text-muted);font-weight:400;"></span>
+                    </div>
+                    <div class="rv-report-body" id="rvReportBody">
+                      <!-- shimmer while loading -->
+                      <div class="rv-shimmer" style="width:80%;"></div>
+                      <div class="rv-shimmer" style="width:95%;"></div>
+                      <div class="rv-shimmer" style="width:65%;"></div>
+                      <div class="rv-shimmer" style="width:90%;"></div>
+                      <div class="rv-shimmer" style="width:75%;"></div>
+                    </div>
+                  </div>
+
+                </div>
+                <!-- ══ END SPLIT VIEW ══ -->
+
+                <!-- Score summary -->
+                <div class="summary-box" style="margin-top:1rem;">
+                  <div class="summary-item">
+                    <div class="summary-val" id="resTotalScore">—</div>
+                    <div class="summary-lbl" id="resTotalLabel">العلامة</div>
+                  </div>
+                  <div class="summary-item">
+                    <div class="summary-val" id="resPercentage">—</div>
+                    <div class="summary-lbl" id="resPercentLabel">النسبة</div>
+                  </div>
+                  <div class="summary-item">
+                    <div class="summary-val" id="resLetter" style="color:#34d399;">—</div>
+                    <div class="summary-lbl" id="resLetterLabel">التقدير</div>
+                  </div>
+                </div>
+
+                <!-- hidden compat elements (used by renderSingleResult) -->
+                <div id="rubricSummaryBox" style="display:none;"></div>
+                <div class="rubric-summary-wrap" style="display:none;"></div>
+
+                <div class="grade-result-card" id="breakdownCard" style="display:none;">
+                  <div class="breakdown-header" id="breakdownTitle">تفصيل العلامات</div>
+                  <div class="grade-breakdown" id="breakdownList"></div>
+                </div>
+
+                <div style="margin-top:1rem;">
+                  <div class="feedback-label" id="feedbackTitle">تقييم الذكاء الاصطناعي</div>
+                  <div class="ai-feedback" id="aiFeedback"></div>
+                </div>
+
+                <div class="strengths-grid">
+                  <div class="strength-box">
+                    <div class="strength-title" id="strengthsTitle"><i class="fas fa-check-circle"></i> نقاط القوة</div>
+                    <div id="strengthsText" class="strength-content">—</div>
+                  </div>
+                  <div class="improve-box">
+                    <div class="improve-title" id="improvementsTitle"><i class="fas fa-lightbulb"></i> يحتاج تحسين</div>
+                    <div id="improvementsText" class="improve-content">—</div>
+                  </div>
+                </div>
+
+                <div class="result-actions">
+                  <button class="btn btn-outline btn-sm" onclick="copyResult()" id="btnCopy">
+                    <i class="fas fa-copy"></i> <span id="copyLabel">نسخ النتيجة</span>
+                  </button>
+                  <button class="btn btn-outline btn-sm" onclick="resetAll()">
+                    <i class="fas fa-redo"></i> <span id="btnReset">تصحيح جديد</span>
+                  </button>
+                </div>
+
+                <!-- hidden compat (old essay viewer — kept so JS refs don't break) -->
+                <div id="essayReadPanel" style="display:none;"></div>
+                <div id="essayPanelBody" style="display:none;"></div>
+                <div id="essayWordsContainer" style="display:none;"></div>
+                <div id="essayFormattedContainer" style="display:none;"></div>
+                <div id="problemReportSection" style="display:none;"></div>
+                <div id="problemReportBody" style="display:none;"></div>
+              </div>
+
+              <!-- Batch Results -->
+              <div id="batchResult" style="display:none;">
+                <!-- Summary Row -->
+                <div class="batch-summary-bar" id="batchSummaryBar"></div>
+
+                <!-- Results Table -->
+                <div class="table-wrapper" style="margin-top:1rem;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th id="colName">الطالب</th>
+                        <th id="colScore">العلامة</th>
+                        <th id="colPct">النسبة</th>
+                        <th id="colGrade">التقدير</th>
+                        <th id="colDetails">التفاصيل</th>
+                      </tr>
+                    </thead>
+                    <tbody id="batchTableBody"></tbody>
+                  </table>
+                </div>
+
+                <!-- Detail Drawer -->
+                <div class="detail-drawer" id="detailDrawer" style="display:none;">
+                  <div class="detail-drawer-header">
+                    <span id="drawerStudentName">—</span>
+                    <button onclick="closeDrawer()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.1rem;"><i class="fas fa-times"></i></button>
+                  </div>
+                  <div id="drawerContent"></div>
+                </div>
+
+                <div class="result-actions">
+                  <button class="btn btn-outline btn-sm" onclick="copyBatchResult()" id="btnCopyBatch">
+                    <i class="fas fa-copy"></i> <span id="copyBatchLabel">نسخ الجدول</span>
+                  </button>
+                  <button class="btn btn-outline btn-sm" onclick="resetAll()">
+                    <i class="fas fa-redo"></i> <span id="btnResetBatch">جلسة جديدة</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- ===== CHAT ===== -->
+        <div class="chat-section">
+          <div class="chat-header">
+            <div class="chat-avatar"><i class="fas fa-comments"></i></div>
+            <div>
+              <h2 id="chatTitle">الشات مع المساعد الذكي</h2>
+              <p id="chatSubtitle">اسأل أي سؤال عن المادة أو الطلاب أو نتائج التصحيح</p>
+            </div>
+            <button onclick="clearChat()" class="btn-clear-chat" id="btnClearChat">
+              <i class="fas fa-trash-alt"></i> <span id="clearChatLabel">مسح المحادثة</span>
+            </button>
+          </div>
+
+          <div class="chat-box">
+            <div id="chatMessages" class="chat-messages"></div>
+            <div class="chat-input-row">
+              <textarea id="chatInput"
+                class="chat-input"
+                placeholder="اكتب سؤالك هنا..."
+                rows="1"></textarea>
+              <button onclick="sendChat()" id="chatSendBtn" class="chat-send-btn">
+                <i class="fas fa-paper-plane" id="chatSendIcon"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- File handlers — plain script so they work independently of module loading -->
+  <script>
+    // global vars — var so module script can access them via window
+    var rubricFile      = null;
+    var answerFile      = null;
+    var batchSelectedFile = null;
+    var modelAnswerFile = null;
+
+    function isValidFile(file) {
+      var name = file.name.toLowerCase();
+      return name.endsWith('.docx') || name.endsWith('.doc') ||
+             name.endsWith('.pdf') ||
+             name.endsWith('.xlsx') || name.endsWith('.xls') ||
+             name.endsWith('.txt') ||
+             name.endsWith('.png')  || name.endsWith('.jpg') ||
+             name.endsWith('.jpeg') || name.endsWith('.webp');
+    }
+
+    function handleRubricFile(input) {
+      if (input.files && input.files[0]) {
+        if (!isValidFile(input.files[0])) {
+          showToast('صيغة غير مدعومة. يُقبل: Word، PDF، صور (JPG/PNG)', 'error');
+          input.value = '';
+          return;
+        }
+        rubricFile = input.files[0];
+        document.getElementById('rubricFileName').textContent = rubricFile.name;
+        document.getElementById('rubricChip').classList.add('show');
+      }
+    }
+
+    function handleAnswerFile(input) {
+      if (input.files && input.files[0]) {
+        if (!isValidFile(input.files[0])) {
+          showToast('صيغة غير مدعومة. يُقبل: Word، PDF، صور (JPG/PNG)', 'error');
+          input.value = '';
+          return;
+        }
+        answerFile = input.files[0];
+        document.getElementById('answerFileName').textContent = answerFile.name;
+        document.getElementById('answerChip').classList.add('show');
+      }
+    }
+
+    function handleBatchFile(input) {
+      if (input.files && input.files[0]) {
+        if (!isValidFile(input.files[0])) {
+          showToast('صيغة غير مدعومة. يُقبل: Word، PDF، صور (JPG/PNG)', 'error');
+          input.value = '';
+          return;
+        }
+        batchSelectedFile = input.files[0];
+        document.getElementById('batchPickFile').textContent = input.files[0].name.substring(0, 14) + '…';
+      }
+    }
+
+    function clearRubricFile() {
+      rubricFile = null;
+      document.getElementById('rubricFileInput').value = '';
+      document.getElementById('rubricChip').classList.remove('show');
+    }
+
+    function clearAnswerFile() {
+      answerFile = null;
+      document.getElementById('answerFileInput').value = '';
+      document.getElementById('answerChip').classList.remove('show');
+    }
+
+    function handleModelAnswerFile(input) {
+      if (input.files && input.files[0]) {
+        if (!isValidFile(input.files[0])) {
+          showToast('صيغة غير مدعومة. يُقبل: Word، PDF، صور (JPG/PNG)', 'error');
+          input.value = '';
+          return;
+        }
+        modelAnswerFile = input.files[0];
+        document.getElementById('modelAnswerFileName').textContent = modelAnswerFile.name;
+        document.getElementById('modelAnswerChip').classList.add('show');
+      }
+    }
+
+    function clearModelAnswerFile() {
+      modelAnswerFile = null;
+      document.getElementById('modelAnswerFileInput').value = '';
+      document.getElementById('modelAnswerChip').classList.remove('show');
+    }
+
+    function switchModelAnswerTab(tab) {
+      document.getElementById('modelAnswerFileArea').style.display = tab === 'file' ? '' : 'none';
+      document.getElementById('modelAnswerTextArea').style.display = tab === 'text' ? '' : 'none';
+      document.getElementById('matFile').classList.toggle('active', tab === 'file');
+      document.getElementById('matText').classList.toggle('active', tab === 'text');
+    }
+
+    // ── Scenario file handlers ──
+    var scenarioFile = null;
+
+    function handleScenarioFile(input) {
+      if (input.files && input.files[0]) {
+        if (!isValidFile(input.files[0])) {
+          showToast('صيغة غير مدعومة. يُقبل: Word، PDF، صور (JPG/PNG)', 'error');
+          input.value = '';
+          return;
+        }
+        scenarioFile = input.files[0];
+        document.getElementById('scenarioFileName').textContent = scenarioFile.name;
+        document.getElementById('scenarioChip').classList.add('show');
+      }
+    }
+
+    function clearScenarioFile() {
+      scenarioFile = null;
+      document.getElementById('scenarioFileInput').value = '';
+      document.getElementById('scenarioChip').classList.remove('show');
+    }
+
+    function switchScenarioTab(tab) {
+      document.getElementById('scenarioFileArea').style.display = tab === 'file' ? '' : 'none';
+      document.getElementById('scenarioTextArea').style.display = tab === 'text' ? '' : 'none';
+      document.getElementById('scTabFile').classList.toggle('active', tab === 'file');
+      document.getElementById('scTabText').classList.toggle('active', tab === 'text');
+    }
+
+    // Drag & drop for scenario zone
+    document.addEventListener('DOMContentLoaded', function() {
+      var sz = document.querySelector('#scenarioFileArea .upload-zone');
+      if (sz) {
+        sz.addEventListener('dragover', function(e) { e.preventDefault(); sz.classList.add('drag-over'); });
+        sz.addEventListener('dragleave', function() { sz.classList.remove('drag-over'); });
+        sz.addEventListener('drop', function(e) {
+          e.preventDefault(); sz.classList.remove('drag-over');
+          var f = e.dataTransfer.files[0];
+          if (f) { scenarioFile = f; document.getElementById('scenarioFileName').textContent = f.name; document.getElementById('scenarioChip').classList.add('show'); }
+        });
+      }
+    });
+  </script>
+
+  <script>
+
+    // ===== LANGUAGE =====
+    let lang = localStorage.getItem('lang') || 'ar';
+
+    const T = {
+      ar: {
+        pageTitle:'المساعد الذكي', pageSubtitle:'تصحيح تلقائي احترافي بالذكاء الاصطناعي — طالب واحد أو دفعة كاملة',
+        poweredBy:'مدعوم بـ', apiStatus:'Groq AI متصل ✓', apiStatusSub:'مدعوم بـ Groq — llama-3.1-8b-instant',
+        tabSingle:'تصحيح طالب واحد', tabBatch:'Batch — تصحيح متعدد',
+        sideRubric:'معايير التصحيح (الروبريك)', rtabFile:'ملف Word', rtabText:'نص يدوي',
+        rubricHint:'ارفع ملف الروبريك (.docx / .pdf / .xlsx / .txt)', answerHint:'ارفع ملف الإجابة (.docx / .pdf / .xlsx / .txt)',
+        sideSettings:'إعدادات التصحيح', labelSubject:'المادة', labelMarks:'العلامة الكاملة',
+        sideStudent:'ملف إجابة الطالب', labelStudent:'اسم الطالب',
+        sideBatch:'قائمة الطلاب', batchPickFile:'ملف', clearBatch:'مسح الكل',
+        btnAnalyze:'تصحيح تلقائي بالذكاء الاصطناعي',
+        resultsTitle:'نتيجة التصحيح',
+        welcomeTitle:'مساعد التصحيح الذكي',
+        welcomeText:'ارفع ملف الروبريك وملف إجابة الطالب، ثم اضغط "تصحيح تلقائي" وسيقوم الذكاء الاصطناعي بتصحيحه فوراً.',
+        step1:'ارفع معايير التصحيح', step2:'ارفع ملف الإجابة', step3:'اضغط تصحيح',
+        thinking1:'جاري قراءة الملف...', thinking2:'جاري تحليل الإجابات...', thinking3:'جاري احتساب العلامات...',
+        scoreLabel:'العلامة', pctLabel:'النسبة', letterLabel:'التقدير',
+        breakdownTitle:'تفصيل العلامات', feedbackTitle:'تقييم الذكاء الاصطناعي',
+        strengthsTitle:'<i class="fas fa-check-circle"></i> نقاط القوة',
+        improvTitle:'<i class="fas fa-lightbulb"></i> يحتاج تحسين',
+        copyLabel:'نسخ النتيجة', btnReset:'تصحيح جديد',
+        colName:'الطالب', colScore:'العلامة', colPct:'النسبة', colGrade:'التقدير', colDetails:'التفاصيل',
+        btnCopyBatch:'نسخ الجدول', btnResetBatch:'جلسة جديدة',
+        chatTitle:'الشات مع المساعد الذكي',
+        chatSubtitle:'اسأل أي سؤال عن المادة أو الطلاب أو نتائج التصحيح',
+        clearChat:'مسح المحادثة', chatPlaceholder:'اكتب سؤالك هنا...',
+        welcomeChat:'مرحباً! أنا مساعدك الذكي. يمكنك سؤالي عن التصحيح، شرح المواد، أو تحليل نتائج الطلاب. كيف أساعدك؟',
+        resetChat:'تمت إعادة تعيين المحادثة. كيف أساعدك؟',
+        errNoRubric:'يرجى إضافة معايير التصحيح أولاً (ملف أو نص يدوي)',
+        errNoAnswer:'يرجى رفع ملف إجابة الطالب',
+        errNoBatch:'أضف طالباً واحداً على الأقل في قائمة الدفعة',
+        errNoStudentName:'أدخل اسم الطالب',
+        errNoStudentFile:'اختر ملف إجابة الطالب',
+        analyzing:'جاري التحليل...', copied:'تم النسخ!',
+        navHome:'الرئيسية', navStudents:'الطلاب', navGrades:'العلامات', navAi:'المساعد الذكي', navLogin:'تسجيل الدخول',
+        avgLabel:'المتوسط', highLabel:'الأعلى', lowLabel:'الأدنى', countLabel:'عدد الطلاب',
+        viewDetails:'تفاصيل', batchProgressText:'جاري تصحيح'
+      },
+      en: {
+        pageTitle:'AI Assistant', pageSubtitle:'Professional AI auto-grading — single student or batch',
+        poweredBy:'Powered by', apiStatus:'Groq AI Connected ✓', apiStatusSub:'Powered by Groq — llama-3.1-8b-instant',
+        tabSingle:'Grade Single Student', tabBatch:'Batch — Multiple Students',
+        sideRubric:'Grading Rubric', rtabFile:'Word File', rtabText:'Manual Text',
+        rubricHint:'Upload rubric file (.docx)', answerHint:'Upload answer file (.docx)',
+        sideSettings:'Grading Settings', labelSubject:'Subject', labelMarks:'Total Marks',
+        sideStudent:'Student Answer File', labelStudent:'Student Name',
+        sideBatch:'Students List', batchPickFile:'File', clearBatch:'Clear All',
+        btnAnalyze:'Auto Grade with AI',
+        resultsTitle:'Grading Result',
+        welcomeTitle:'AI Grading Assistant',
+        welcomeText:'Upload the rubric file and the student answer file, then click "Auto Grade" — AI will instantly grade it.',
+        step1:'Upload grading rubric', step2:'Upload answer file', step3:'Click Grade',
+        thinking1:'Reading file...', thinking2:'Analyzing answers...', thinking3:'Calculating grades...',
+        scoreLabel:'Score', pctLabel:'Percentage', letterLabel:'Grade',
+        breakdownTitle:'Score Breakdown', feedbackTitle:'AI Feedback',
+        strengthsTitle:'<i class="fas fa-check-circle"></i> Strengths',
+        improvTitle:'<i class="fas fa-lightbulb"></i> Needs Improvement',
+        copyLabel:'Copy Result', btnReset:'New Session',
+        colName:'Student', colScore:'Score', colPct:'Percentage', colGrade:'Grade', colDetails:'Details',
+        btnCopyBatch:'Copy Table', btnResetBatch:'New Session',
+        chatTitle:'Chat with AI Assistant',
+        chatSubtitle:'Ask anything about subjects, students, or grading results',
+        clearChat:'Clear Chat', chatPlaceholder:'Type your question here...',
+        welcomeChat:'Hello! I\'m your AI assistant. Ask me about grading, subjects, or student results. How can I help?',
+        resetChat:'Chat has been reset. How can I help?',
+        errNoRubric:'Please add grading criteria first (file or manual text)',
+        errNoAnswer:'Please upload the student answer file',
+        errNoBatch:'Add at least one student to the batch list',
+        errNoStudentName:'Enter student name',
+        errNoStudentFile:'Select student answer file',
+        analyzing:'Analyzing...', copied:'Copied!',
+        navHome:'Home', navStudents:'Students', navGrades:'Grades', navAi:'AI Assistant', navLogin:'Login',
+        avgLabel:'Average', highLabel:'Highest', lowLabel:'Lowest', countLabel:'Students',
+        viewDetails:'Details', batchProgressText:'Grading'
+      }
+    };
+
+    function t(k) { return T[lang][k] || k; }
+
+    function applyLang() {
+      const isAr = lang === 'ar';
+      document.documentElement.lang = lang;
+      document.body.setAttribute('lang', lang);
+      document.body.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+      document.getElementById('langBtn').textContent = isAr ? 'EN' : 'عربي';
+
+      const ids = {
+        pageTitle:'pageTitle', pageSubtitle:'pageSubtitle', poweredBy:'poweredBy',
+        apiStatus:'apiStatusTitle', apiStatusSub:'apiStatusSub',
+        tabSingle:'tabSingleLabel', tabBatch:'tabBatchLabel',
+        sideRubric:'sideRubricTitle', rtabFile:'rtabFileLabel', rtabText:'rtabTextLabel',
+        rubricHint:'rubricUploadHint', answerHint:'answerUploadHint',
+        sideSettings:'sideSettingsTitle', labelSubject:'labelSubject', labelMarks:'labelTotalMarks',
+        sideStudent:'sideStudentTitle', labelStudent:'labelStudentName',
+        sideBatch:'sideBatchTitle', batchPickFile:'batchPickFile', clearBatch:'clearBatchLabel',
+        btnAnalyze:'btnAnalyze', resultsTitle:'resultsTitle',
+        welcomeTitle:'welcomeTitle', welcomeText:'welcomeText',
+        step1:'step1Label', step2:'step2Label', step3:'step3Label',
+        scoreLabel:'resTotalLabel', pctLabel:'resPercentLabel', letterLabel:'resLetterLabel',
+        breakdownTitle:'breakdownTitle', feedbackTitle:'feedbackTitle',
+        copyLabel:'copyLabel', btnReset:'btnReset',
+        colName:'colName', colScore:'colScore', colPct:'colPct', colGrade:'colGrade', colDetails:'colDetails',
+        btnCopyBatch:'btnCopyBatch', btnResetBatch:'btnResetBatch',
+        chatTitle:'chatTitle', chatSubtitle:'chatSubtitle', clearChat:'clearChatLabel',
+        navHome:'navHome', navStudents:'navStudents', navGrades:'navGrades', navAi:'navAi', navLogin:'navLogin'
+      };
+
+      for (const [key, elId] of Object.entries(ids)) {
+        const el = document.getElementById(elId);
+        if (el) {
+          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = t(key);
+          else el.textContent = t(key);
+        }
+      }
+
+      document.getElementById('strengthsTitle').innerHTML = t('strengthsTitle');
+      document.getElementById('improvementsTitle').innerHTML = t('improvTitle');
+      document.getElementById('chatInput').placeholder = t('chatPlaceholder');
+      document.getElementById('rubricManualInput').placeholder = isAr
+        ? 'اكتب معايير التصحيح هنا...\nمثال:\nالسؤال 1 — تعريف الشبكات: 20 نقطة\nالسؤال 2 — بروتوكولات TCP/IP: 30 نقطة'
+        : 'Enter grading criteria here...\nExample:\nQ1 — Network definitions: 20 pts\nQ2 — TCP/IP protocols: 30 pts';
+    }
+
+    window.toggleLang = () => {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      localStorage.setItem('lang', lang);
+      applyLang();
+    };
+
+    // ===== MODE =====
+    let currentMode = 'single'; // 'single' | 'batch'
+
+    window.switchMode = (mode) => {
+      currentMode = mode;
+      document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('tabBatch').classList.toggle('active', mode === 'batch');
+      document.getElementById('singlePanel').style.display = mode === 'single' ? '' : 'none';
+      document.getElementById('batchPanel').style.display  = mode === 'batch'  ? '' : 'none';
+      setState('welcome');
+    };
+
+    // ===== RUBRIC TABS =====
+    let rubricMode = 'file';
+
+    window.switchRubricTab = (tab) => {
+      rubricMode = tab;
+      document.getElementById('rtabFile').classList.toggle('active', tab === 'file');
+      document.getElementById('rtabText').classList.toggle('active', tab === 'text');
+      document.getElementById('rubricFileArea').style.display = tab === 'file' ? '' : 'none';
+      document.getElementById('rubricTextArea').style.display = tab === 'text' ? '' : 'none';
+    };
+
+    // Drag & drop support
+    function setupDragDrop(zoneId, onFile) {
+      const zone = document.getElementById(zoneId);
+      if (!zone) return;
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault(); zone.classList.remove('drag-over');
+        const f = e.dataTransfer.files[0];
+        if (f) onFile(f);
+      });
+    }
+    setupDragDrop('rubricZone', (file) => { window.rubricFile = file; document.getElementById('rubricFileName').textContent = file.name; document.getElementById('rubricChip').classList.add('show'); });
+    setupDragDrop('answerZone', (file) => { window.answerFile = file; document.getElementById('answerFileName').textContent = file.name; document.getElementById('answerChip').classList.add('show'); });
+
+    // ===== BATCH SESSION =====
+    const batch = new BatchSession();
+
+    window.addBatchStudent = () => {
+      const name = document.getElementById('batchStudentName').value.trim();
+      const batchFile = window.batchSelectedFile || document.getElementById('batchStudentFile').files[0];
+      if (!name)      { showToast(t('errNoStudentName'), 'error'); return; }
+      if (!batchFile) { showToast(t('errNoStudentFile'), 'error'); return; }
+      batch.addStudent(name, batchFile);
+      document.getElementById('batchStudentName').value = '';
+      document.getElementById('batchPickFile').textContent = t('batchPickFile');
+      document.getElementById('batchStudentFile').value = '';
+      window.batchSelectedFile = null;
+      renderBatchList();
+    };
+
+    window.removeBatchStudent = (idx) => {
+      batch.removeStudent(idx);
+      renderBatchList();
+    };
+
+    window.clearBatch = () => {
+      batch.clear();
+      renderBatchList();
+    };
+
+    function renderBatchList() {
+      const list = document.getElementById('batchStudentsList');
+      const students = batch.getStudents();
+      document.getElementById('batchCountBadge').textContent = students.length;
+      if (!students.length) { list.innerHTML = ''; return; }
+      list.innerHTML = students.map((s, i) => `
+        <div class="batch-student-row">
+          <i class="fas fa-user-circle" style="color:var(--accent);"></i>
+          <span style="flex:1;font-size:0.85rem;">${s.name}</span>
+          <span style="font-size:0.72rem;color:var(--text-muted);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.answerFile.name}</span>
+          <button onclick="removeBatchStudent(${i})" style="background:none;border:none;cursor:pointer;color:#f87171;padding:0 0.25rem;">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // ===== GRADING STATE =====
+    let lastSingleResult = null;
+    let lastBatchResults = [];
+    let lastEssayText    = '';
+    let thinkingInterval = null;
+
+    function setState(state) {
+      document.getElementById('welcomeState').style.display   = state === 'welcome'  ? 'flex'  : 'none';
+      document.getElementById('thinkingState').classList.toggle('show', state === 'thinking');
+      document.getElementById('singleResult').style.display   = state === 'single'   ? 'block' : 'none';
+      document.getElementById('batchResult').style.display    = state === 'batch'    ? 'block' : 'none';
+      document.getElementById('resultsBadge').style.display   = state === 'single'   ? 'block' : 'none';
+      document.getElementById('batchProgress').style.display  = state === 'thinking' && currentMode === 'batch' ? 'block' : 'none';
+    }
+
+    /* ── Thinking panel helpers ── */
+    let _thinkingExpanded = true;
+
+    window.toggleThinkingPanel = function() {
+      _thinkingExpanded = !_thinkingExpanded;
+      document.getElementById('thinkingPanel').classList.toggle('collapsed', !_thinkingExpanded);
+    };
+
+    function clearThinkingSteps() {
+      document.getElementById('thinkingSteps').innerHTML = '';
+      document.getElementById('thinkingSummary').style.display = 'none';
+      document.getElementById('thinkingPanelHeader').classList.remove('done');
+      document.getElementById('thinkingPanel').classList.remove('collapsed');
+      _thinkingExpanded = true;
+    }
+
+    // Add a new step; returns the step element id
+    function addStep(emoji, text, detail) {
+      detail = detail || '';
+      const steps = document.getElementById('thinkingSteps');
+      const id    = 'ts-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+      const el    = document.createElement('div');
+      el.className = 'th-step active';
+      el.id = id;
+      el.innerHTML =
+        '<div class="th-step-icon"><div class="th-spin"></div></div>' +
+        '<div class="th-step-text">' +
+          emoji + ' ' + text +
+          '<span class="th-cursor"></span>' +
+          (detail ? '<div class="th-step-detail">' + detail + '</div>' : '') +
+        '</div>';
+      steps.appendChild(el);
+      // auto-scroll
+      const wrap = document.getElementById('thinkingStepsWrap');
+      wrap.scrollTop = wrap.scrollHeight;
+      return id;
+    }
+
+    // Mark step done (green check)
+    function doneStep(id, text, detail) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'th-step done';
+      const icon = el.querySelector('.th-step-icon');
+      const textEl = el.querySelector('.th-step-text');
+      if (icon) icon.innerHTML = '<i class="fas fa-check-circle" style="color:#10b981;font-size:.85rem;"></i>';
+      if (textEl) {
+        textEl.innerHTML = (text || textEl.textContent.replace(/[\s\S]*?cursor[\s\S]*/, '')) +
+          (detail ? '<div class="th-step-detail">' + detail + '</div>' : '');
+      }
+    }
+
+    // Mark step error
+    function errorStep(id, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'th-step error';
+      const icon = el.querySelector('.th-step-icon');
+      if (icon) icon.innerHTML = '<i class="fas fa-times-circle" style="color:#f87171;font-size:.85rem;"></i>';
+      const textEl = el.querySelector('.th-step-text');
+      if (textEl && text) textEl.textContent = text;
+    }
+
+    // Show the "done" footer summary
+    function finishThinking(summaryText) {
+      const hdr = document.getElementById('thinkingPanelHeader');
+      hdr.classList.add('done');
+      document.getElementById('thinkingTitle').textContent =
+        lang === 'ar' ? '✓ اكتمل التفكير' : '✓ Thinking complete';
+      const sum = document.getElementById('thinkingSummary');
+      sum.style.display = 'flex';
+      document.getElementById('thinkingSummaryText').textContent = summaryText || '';
+      // Auto-collapse after 1.5s
+      setTimeout(() => {
+        document.getElementById('thinkingPanel').classList.add('collapsed');
+        _thinkingExpanded = false;
+      }, 1500);
+    }
+
+    function setThinkingTitle(text) {
+      document.getElementById('thinkingTitle').textContent = text;
+    }
+
+    function startThinkingAnim() {}  // kept for compat — no longer used
+    function stopThinkingAnim()  {}  // kept for compat
+
+    // ===== GET RUBRIC TEXT =====
+    async function getRubricText() {
+      if (rubricMode === 'text') {
+        const txt = document.getElementById('rubricManualInput').value.trim();
+        if (!txt) return null;
+        return txt;
+      }
+      const f = window.rubricFile || document.getElementById('rubricFileInput').files[0];
+      if (!f) return null;
+      return await readAnyFile(f);
+    }
+
+    // ===== GET MODEL ANSWER TEXT (نموذج الإجابة المرجعية) =====
+    async function getModelAnswerText() {
+      const manualTxt = document.getElementById('modelAnswerManualInput')?.value?.trim();
+      const f = window.modelAnswerFile || document.getElementById('modelAnswerFileInput')?.files?.[0];
+      if (f) {
+        try { return await readAnyFile(f); } catch (_) {}
+      }
+      return manualTxt || '';
+    }
+
+    // ===== GET SCENARIO TEXT (ملف السيناريو) =====
+    async function getScenarioText() {
+      const manualTxt = document.getElementById('scenarioManualInput')?.value?.trim();
+      const f = window.scenarioFile || document.getElementById('scenarioFileInput')?.files?.[0];
+      if (f) {
+        try { return await readAnyFile(f); } catch (_) {}
+      }
+      return manualTxt || '';
+    }
+
+    // animate words into a container element with color
+    function animateWords(containerId, text, color) {
+      var container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      var paras = text.split(/\n+/).filter(function(p){ return p.trim().length > 0; });
+      var allSpans = [];
+      paras.forEach(function(para, pi) {
+        para.trim().split(/\s+/).filter(Boolean).forEach(function(word) {
+          var sp = document.createElement('span');
+          sp.className = 'essay-word';
+          sp.textContent = word + ' ';
+          container.appendChild(sp);
+          allSpans.push(sp);
+        });
+        if (pi < paras.length - 1) {
+          var br = document.createElement('span');
+          br.className = 'essay-para-break';
+          container.appendChild(br);
+        }
+      });
+      return new Promise(function(resolve) {
+        allSpans.forEach(function(sp, i) {
+          setTimeout(function() {
+            sp.style.background = color;
+            sp.style.borderRadius = '2px';
+            sp.style.padding = '1px 0';
+            if (i === allSpans.length - 1) resolve();
+          }, i * 25);
+        });
+        if (!allSpans.length) resolve();
+      });
+    }
+
+    // ===================================================
+    // LEARNING OBJECTIVE FILTER
+    // ===================================================
+
+    var selectedLO = 'all'; // current learning objective: 'all' | 'أ' | 'ب' | 'ج' | 'د' | 'ه'
+
+    window.setLO = function(btn) {
+      selectedLO = btn.dataset.lo;
+      document.querySelectorAll('.lo-btn').forEach(function(b) {
+        b.classList.toggle('lo-active', b.dataset.lo === selectedLO);
+      });
+      // Update preview
+      var prev = document.getElementById('loPreview');
+      if (selectedLO === 'all') {
+        prev.style.display = 'none';
+      } else {
+        prev.style.display = 'block';
+        prev.textContent = (lang === 'ar')
+          ? '🎯 سيتم تصحيح هدف ' + selectedLO + ' فقط من دليل المواصفات'
+          : '🎯 Grading Objective ' + selectedLO + ' only from the marking scheme';
+      }
+    };
+
+    /**
+     * Extract only the section of rubricText that belongs to the chosen learning objective.
+     * Handles Arabic patterns like:  هدف التعلم (ب)  /  (1ب) ...  /  هدف (ب)
+     */
+    function filterRubricByLO(fullText, letter) {
+      if (!letter || letter === 'all' || !fullText) return fullText;
+
+      const lines   = fullText.split('\n');
+      const ALL_LO  = ['أ','ب','ج','د','ه','و','ز','ح','ط'];
+
+      // Does this line declare an objective (main header)?
+      function isLOHeader(line, ltr) {
+        // e.g.  هدف التعلم (ب)  /  هدف (ب)  /  (هدف ب)
+        return new RegExp(
+          'هدف[\\s\\S]{0,20}[\\(\\[（]' + ltr + '[\\)\\]）]' +
+          '|[\\(\\[（]' + ltr + '[\\)\\]）][\\s\\S]{0,20}هدف',
+          'u'
+        ).test(line);
+      }
+
+      // Pass 1: look for main objective header → collect until next header
+      let capturing = false, result = [];
+      for (const line of lines) {
+        let isHeader = false, isOurs = false;
+        for (const l of ALL_LO) {
+          if (isLOHeader(line, l)) { isHeader = true; isOurs = (l === letter); break; }
+        }
+        if (isHeader) { capturing = isOurs; }
+        if (capturing) result.push(line);
+      }
+
+      // Pass 2 fallback: filter lines that contain sub-section labels like (1ب), (2ب)
+      if (result.length < 3) {
+        result = lines.filter(function(line) {
+          return new RegExp('[\\(\\[（]\\d*' + letter + '[\\)\\]）]', 'u').test(line);
+        });
+      }
+
+      return result.length >= 1 ? result.join('\n') : fullText;
+    }
+
+    // ===================================================
+    // REPORT TEXT HIGHLIGHTING — criterion by criterion
+    // ===================================================
+
+    // Stop-words (AR + EN) — excluded from keyword extraction
+    var _SW = new Set([
+      'the','a','an','is','are','was','were','be','been','have','has','had',
+      'do','does','did','and','or','but','of','in','on','at','to','for',
+      'with','by','from','this','that','which','who','what','how','when',
+      'where','it','its','their','they','them','will','would','could',
+      'should','may','might','shall','can','not','no','also','as','than',
+      'so','if','then','each','some','any','all','one','two','three',
+      'في','من','على','إلى','عن','مع','هو','هي','هم','هن','التي','الذي',
+      'أن','إن','لا','لم','كان','كانت','ال','يتم','عند','بعد','قبل','حين',
+      'ثم','أو','و','في','أي','كل','بين','حول','خلال','نحو','ذلك','هذا',
+      'هذه','تلك','ذات','كما','مما','منذ','رغم','لكن','بل','إذا',
+    ]);
+
+    // Extract rich keyword set (base words + Arabic roots) from a criterion string
+    function extractCritKeywords(text) {
+      var clean = text.replace(/[()[\]{}\-–—:;,.'"/\\0-9٠-٩]/g, ' ');
+      var words = clean.split(/\s+/).filter(function(w) {
+        return w.length >= 3 && !_SW.has(w.toLowerCase());
+      });
+
+      var expanded = [];
+      words.forEach(function(w) {
+        expanded.push(w);
+        // Strip common Arabic definite article + preposition prefixes
+        var noPrefix = w.replace(/^(ال|وال|بال|فال|كال|لل|ولل|وب|وف|في|من|على)/, '');
+        if (noPrefix.length >= 3 && noPrefix !== w) expanded.push(noPrefix);
+        // Strip common Arabic suffixes (plurals, feminine, possessives)
+        var noSuffix = w.replace(/(ات|ون|ين|ية|ها|هم|هن|كم|نا|تها|وه)$/, '');
+        if (noSuffix.length >= 3 && noSuffix !== w) expanded.push(noSuffix);
+        // Both prefix + suffix stripped
+        var root = noPrefix.replace(/(ات|ون|ين|ية|ها|هم|هن|كم|نا|تها|وه)$/, '');
+        if (root.length >= 3 && root !== noPrefix) expanded.push(root);
+      });
+
+      // Deduplicate, keep longest forms first for better matching
+      var seen = {};
+      var result = [];
+      expanded.forEach(function(w) {
+        var key = w.toLowerCase();
+        if (!seen[key]) { seen[key] = true; result.push(w); }
+      });
+      return result.slice(0, 14); // up to 14 terms for richer search
+    }
+
+    // Accumulated highlights: [{words, cssClass}]
+    var _rvHL = [];
+
+    // ── Heading detection: short standalone lines without sentence endings ──
+    function isHeadingLine(line) {
+      var t = line.trim();
+      if (!t || t.length < 2)   return false;
+      if (t.length > 100)        return false; // too long for a heading
+      // Ends with sentence punctuation → body text
+      if (/[.،,;]$/.test(t))    return false;
+      // Numbered heading: "1." / "١." etc.
+      if (/^[\d١٢٣٤٥٦٧٨٩٠]+\s*[.\-\):]\s*\S/.test(t) && t.length < 85) return true;
+      // Arabic letter heading: "أ -" / "ب."
+      if (/^[أ-ي]\s*[-–—.]\s/.test(t)) return true;
+      // Common Arabic heading keywords
+      if (/^(أولاً|ثانياً|ثالثاً|رابعاً|خامساً|المقدمة|الخاتمة|الملخص|الهدف|التعريف|الوصف|النتائج|التوصيات|الفهرس|المحتوى)/.test(t)) return true;
+      // Common English heading keywords
+      if (/^(Introduction|Conclusion|Summary|Objective|Overview|Background|Section|Chapter|Part|Results|References)\b/i.test(t)) return true;
+      // ALL CAPS short line (e.g. "NETWORK TOPOLOGY")
+      if (t === t.toUpperCase() && /[A-Z]/.test(t) && t.length < 70) return true;
+      // Short line with no internal sentence structure → likely a title
+      if (t.length <= 60 && !/ (is|are|was|were|كان|كانت|يتم|هو|هي)\b/i.test(t)) return true;
+      return false;
+    }
+
+    // Rebuild the report body with all accumulated highlights (used during scanning animation)
+    function rebuildReportHL() {
+      var body = document.getElementById('rvReportBody');
+      if (!body) return;
+      var plain = lastEssayText || body.textContent || '';
+      if (!plain.trim()) return;
+
+      // Escape HTML
+      var out = plain
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+      // Apply highlights in reverse order so earlier ones don't break later matches
+      _rvHL.forEach(function(h) {
+        if (!h.words || h.words.length === 0 || h.cssClass === 'none') return;
+        var rx = new RegExp(
+          '(?![^<]*>)(' +
+          h.words.map(function(w){ return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }).join('|') +
+          ')', 'gi');
+        out = out.replace(rx, '<mark class="rv-hl-' + h.cssClass + '">$1</mark>');
+      });
+
+      body.innerHTML = '<div style="white-space:pre-wrap;line-height:1.9;font-size:.85rem">' + out + '</div>';
+    }
+
+    // ── Final repaint: entire heading lines → GREEN, entire body lines → ORANGE ──
+    function rebuildReportHLFinal() {
+      var body = document.getElementById('rvReportBody');
+      if (!body) return;
+      var plain = lastEssayText || '';
+      if (!plain.trim()) return;
+
+      var lines = plain.split('\n');
+      var htmlLines = lines.map(function(line) {
+        var esc = line
+          .replace(/&/g,'&amp;')
+          .replace(/</g,'&lt;')
+          .replace(/>/g,'&gt;');
+
+        // Empty line → spacer
+        if (!esc.trim()) return '<span style="display:block;height:.6em;"></span>';
+
+        if (isHeadingLine(line)) {
+          // Entire heading line → green highlight
+          return '<mark class="rv-line-green">' + esc + '</mark>';
+        } else {
+          // Entire body line → orange highlight
+          return '<mark class="rv-line-orange">' + esc + '</mark>';
+        }
+      });
+
+      body.innerHTML =
+        '<div style="line-height:2;font-size:.85rem;">' +
+        htmlLines.join('\n') +
+        '</div>';
+    }
+
+    // Scroll report body to first highlighted mark (if visible)
+    function scrollReportToHL() {
+      var body = document.getElementById('rvReportBody');
+      if (!body) return;
+      var mark = body.querySelector('mark');
+      if (mark) mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // ===== FAIRNESS SAFETY NET =====
+    // Applied AFTER every AI result, regardless of backend (localhost or Groq).
+    // When the AI visually finds keywords but gives an unfair low score, this
+    // boosts the score so the visual highlight and the number agree.
+    function applyFairnessSafetyNet(result, answerText) {
+      if (!result || !result.breakdown || !answerText) return;
+      var lowerAnswer = String(answerText).toLowerCase();
+      var changed = false;
+
+      result.breakdown = result.breakdown.map(function(b) {
+        if (!b || b.maxScore <= 0) return b;
+        var pct = b.score / b.maxScore;
+        // Intervene on anything below 90% — we trust keywords over AI strictness
+        if (pct >= 0.90) return b;
+
+        var kws = extractCritKeywords(b.question || b.criterion || '');
+        if (kws.length === 0) return b;
+
+        var hits = kws.filter(function(kw) {
+          var k = kw.toLowerCase();
+          if (lowerAnswer.indexOf(k) !== -1) return true;
+          if (k.length >= 5 && lowerAnswer.indexOf(k.slice(0, 5)) !== -1) return true;
+          return false;
+        });
+        var ratio = hits.length / Math.max(kws.length, 1);
+
+        if (ratio >= 0.55) {
+          // Excellent keyword coverage → at least 92% (D territory)
+          var boosted = Math.max(b.score, Math.round(b.maxScore * 0.92 * 10) / 10);
+          changed = true;
+          return Object.assign({}, b, { score: boosted, found: true });
+        }
+        if (ratio >= 0.35) {
+          // Good keyword coverage → at least 80% (M territory)
+          var boosted = Math.max(b.score, Math.round(b.maxScore * 0.80 * 10) / 10);
+          changed = true;
+          return Object.assign({}, b, { score: boosted, found: true });
+        }
+        if (ratio >= 0.18) {
+          // Moderate keyword coverage → at least 65%
+          var boosted = Math.max(b.score, Math.round(b.maxScore * 0.65 * 10) / 10);
+          changed = true;
+          return Object.assign({}, b, { score: boosted, found: true });
+        }
+        return b;
+      });
+
+      if (!changed) return;
+      // Recalculate totals
+      var newTotal = result.breakdown.reduce(function(s, b) { return s + (b.score || 0); }, 0);
+      result.totalScore = Math.round(newTotal * 10) / 10;
+      result.percentage = result.maxScore > 0
+        ? Math.round((result.totalScore / result.maxScore) * 1000) / 10
+        : 0;
+      // Re-derive letter grade using BTEC thresholds
+      var p = result.percentage;
+      result.letterGrade = p >= 85 ? 'D' : p >= 65 ? 'M' : p >= 45 ? 'P' : 'U';
+    }
+
+    // ===== START GRADING =====
+    var lastEssayHtml = '';
+
+    window.startGrading = async () => {
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>${t('analyzing')}</span>`;
+
+      try {
+        const rubricRaw  = await getRubricText();
+        if (!rubricRaw) { showToast(t('errNoRubric'), 'error'); return; }
+
+        // ── Apply learning objective filter ──
+        const rubricText = filterRubricByLO(rubricRaw, selectedLO);
+        const loFiltered = (selectedLO !== 'all');
+
+        const settings = {
+          subject:      document.getElementById('subjectInput').value.trim(),
+          totalMarks:   Number(document.getElementById('totalMarksInput').value) || 100,
+          teacherNotes: document.getElementById('teacherNotesInput').value.trim(),
+          studentName:  ''
+        };
+
+        clearThinkingSteps();
+        setState('thinking');
+        const isAr = lang === 'ar';
+
+        if (currentMode === 'single') {
+          const answerFile = window.answerFile || document.getElementById('answerFileInput').files[0];
+          if (!answerFile) { setState('welcome'); showToast(t('errNoAnswer'), 'error'); return; }
+          settings.studentName = document.getElementById('studentNameInput').value.trim() || (isAr ? 'غير محدد' : 'N/A');
+
+          // ══════════════════════════════════════════════════
+          // المرحلة ١ — قراءة دليل المواصفات مباشرة من الملف
+          // (بدون AI — النقاط تُعرض كما هي في الملف بالضبط)
+          // ══════════════════════════════════════════════════
+          setThinkingTitle(isAr ? '📋 يقرأ دليل المواصفات...' : '📋 Reading marking scheme...');
+          const s1 = addStep('📋', isAr ? 'قراءة نقاط دليل المواصفات من الملف' : 'Reading marking scheme from file');
+
+          // قراءة محلية مباشرة — النقاط كما هي في الملف بالضبط، بدون اختراع
+          const localCriteria = parseRubricCriteria(rubricText, settings.totalMarks).slice(0, 18);
+          const aiCriteria    = localCriteria.map(c => ({ point: c.text, marks: c.maxScore, expect: '' }));
+          rvShowCriteria(aiCriteria, isAr);
+
+          // أظهر singleResult مع الـ split view
+          var _sr = document.getElementById('singleResult');
+          if (_sr) _sr.style.display = 'block';
+          var _rv = document.getElementById('rvSplit');
+          if (_rv) _rv.style.display = '';
+          const loLabel = loFiltered
+            ? (isAr ? ` — هدف ${selectedLO} فقط` : ` — Objective ${selectedLO} only`)
+            : '';
+          doneStep(s1,
+            isAr ? `تم قراءة ${aiCriteria.length} نقطة${loLabel} ✓` : `${aiCriteria.length} criteria read${loLabel} ✓`);
+
+          // ══════════════════════════════════════════════════
+          // المرحلة ٢ — قراءة تقرير الطالب وعرضه
+          // ══════════════════════════════════════════════════
+          setThinkingTitle(isAr ? '📖 يقرأ تقرير الطالب...' : '📖 Reading student report...');
+          const s2 = addStep('📂', isAr ? 'فتح ملف التقرير: ' + answerFile.name : 'Opening: ' + answerFile.name);
+
+          const answerText = await readAnyFile(answerFile);
+          lastEssayText = answerText; // ← set early so rvColorCriteria can use it
+          const fname = answerFile.name.toLowerCase();
+          lastEssayHtml = (fname.endsWith('.docx') || fname.endsWith('.doc'))
+            ? await readDocxHtml(answerFile) : '';
+
+          const wc = answerText.trim().split(/\s+/).length;
+          // عرض التقرير في اللوحة اليسرى
+          rvShowReport(answerText, lastEssayHtml, answerFile.name, isAr);
+
+          doneStep(s2,
+            isAr ? 'تم عرض التقرير ✓' : 'Report displayed ✓',
+            isAr ? `${wc} كلمة` : `${wc} words`);
+
+          // ══════════════════════════════════════════════════
+          // المرحلة ٣ — مقارنة التقرير بدليل المواصفات
+          // ══════════════════════════════════════════════════
+          setThinkingTitle(isAr ? '⚖️ يقارن التقرير بدليل المواصفات...' : '⚖️ Comparing report vs marking scheme...');
+          const s3 = addStep('⚖️',
+            isAr ? 'مقارنة كل نقطة في دليل المواصفات مع التقرير' : 'Matching each criterion against the report');
+
+          // قراءة نموذج الإجابة وملف السيناريو إن وُجدا
+          const modelAnswerText = await getModelAnswerText();
+          const scenarioText    = await getScenarioText();
+          settings.modelAnswer  = modelAnswerText;
+          settings.scenarioText = scenarioText;
+
+          const result = await gradeWithAI(rubricText, answerText, settings, lang, aiCriteria, modelAnswerText, scenarioText);
+          applyFairnessSafetyNet(result, answerText); // ← boost scores when keywords found but AI graded too low
+
+          doneStep(s3,
+            isAr ? 'اكتملت المقارنة ✓' : 'Comparison complete ✓',
+            isAr ? `${result.totalScore}/${result.maxScore} (${result.percentage}%) — ${result.letterGrade}` : `${result.totalScore}/${result.maxScore} (${result.percentage}%) — ${result.letterGrade}`);
+
+          // ══════════════════════════════════════════════════
+          // تلوين نقاط دليل المواصفات (أحمر/أخضر/أصفر)
+          // ══════════════════════════════════════════════════
+          setThinkingTitle(isAr ? '🔍 يفحص كل نقطة نقطة بنقطة...' : '🔍 Checking each criterion one by one...');
+          const s4 = addStep('🔍', isAr ? 'فحص كل نقطة في التقرير 🟠 → 🟢 / 🔴' : 'Checking each criterion in report 🟠 → 🟢 / 🔴');
+          await rvColorCriteria(result.breakdown, isAr);
+          doneStep(s4, isAr ? 'اكتمل الفحص ✓' : 'Criterion check complete ✓');
+
+          // ── Visual → Grade sync ──────────────────────────────────────────
+          // After coloring, read DOM state (green/yellow/red) and force-set
+          // scores to match. This guarantees grade = what the user sees.
+          // Green (rv-found)   → ≥ 92%  (D territory)
+          // Yellow (rv-partial)→ ≥ 75%  (M territory)
+          // Red (rv-missing)   → keep as-is
+          // ────────────────────────────────────────────────────────────────
+          for (var _i = 0; _i < result.breakdown.length; _i++) {
+            var _el = document.getElementById('rvc-' + _i);
+            var _b  = result.breakdown[_i];
+            if (!_el || !_b) continue;
+            var _bMax = _b.maxScore || _b.max_score || 0;
+            if (!_bMax) continue;
+            if (_el.classList.contains('rv-found')) {
+              _b.score = Math.max(_b.score || 0, Math.round(_bMax * 0.92 * 10) / 10);
+            } else if (_el.classList.contains('rv-partial')) {
+              _b.score = Math.max(_b.score || 0, Math.round(_bMax * 0.75 * 10) / 10);
+            }
+          }
+          // Recalculate totals from boosted breakdown
+          var _maxS = result.maxScore || result.max_score ||
+            result.breakdown.reduce(function(s, b) { return s + (b.maxScore || b.max_score || 0); }, 0);
+          var _totS = result.breakdown.reduce(function(s, b) { return s + (b.score || 0); }, 0);
+          if (_maxS > 0) {
+            result.totalScore  = Math.round(_totS * 10) / 10;
+            result.maxScore    = _maxS;
+            result.percentage  = Math.round((_totS / _maxS) * 1000) / 10;
+            result.letterGrade = result.percentage >= 85 ? 'D'
+                               : result.percentage >= 65 ? 'M'
+                               : result.percentage >= 45 ? 'P' : 'U';
+          }
+          // ────────────────────────────────────────────────────────────────
+
+          finishThinking(
+            isAr
+              ? `اكتمل التصحيح — ${result.totalScore}/${result.maxScore} (${result.percentage}%) تقدير ${result.letterGrade}`
+              : `Grading complete — ${result.totalScore}/${result.maxScore} (${result.percentage}%) Grade: ${result.letterGrade}`
+          );
+
+          lastSingleResult = result;
+          lastEssayText    = answerText;
+          renderSingleResult(result);
+          setState('single'); // الآن أخفي التفكير وأكمل عرض النتيجة
+
+          // ── حفظ في localStorage (يعمل بدون Firebase) ──
+          saveGradingResult(result);
+
+          // ── Auto-save grade to Firebase (إن كان مُهيَّأً) ──
+          if (typeof window.autoSaveGrade === 'function') window.autoSaveGrade(result);
+
+          // ── Notify teacher that chat is ready ──
+          await new Promise(r => setTimeout(r, 800));
+          postGradingChatPrompt(result, isAr);
+
+        } else {
+          // ── Batch mode ──
+          if (batch.getCount() === 0) { setState('welcome'); showToast(t('errNoBatch'), 'error'); return; }
+
+          const total = batch.getCount();
+          setThinkingTitle(isAr ? `📚 تصحيح ${total} طالب...` : `📚 Grading ${total} students...`);
+          addStep('📋', isAr ? 'تصحيح الدفعة — ' + total + ' طالب' : 'Batch grading — ' + total + ' students');
+
+          document.getElementById('batchProgress').style.display = 'block';
+
+          const scenarioText = await getScenarioText();
+          settings.scenarioText = scenarioText;
+          const results = await batch.gradeAll(rubricText, settings, lang, (done, tot, name) => {
+            const pct = Math.round((done / tot) * 100);
+            document.getElementById('batchProgressFill').style.width = pct + '%';
+            document.getElementById('batchProgressText').textContent =
+              `${t('batchProgressText')} ${name} (${done}/${tot})`;
+            setThinkingTitle(isAr ? `⚡ يصحح: ${name}...` : `⚡ Grading: ${name}...`);
+          });
+
+          // Apply fairness safety net + visual sync to every batch result
+          results.forEach(function(r) {
+            applyFairnessSafetyNet(r, r.answerText || '');
+            // Recalculate totals robustly (handle different field name conventions)
+            var _max = r.maxScore || r.max_score ||
+              (r.breakdown || []).reduce(function(s, b) { return s + (b.maxScore || b.max_score || 0); }, 0);
+            var _tot = (r.breakdown || []).reduce(function(s, b) { return s + (b.score || 0); }, 0);
+            if (_max > 0) {
+              r.totalScore  = Math.round(_tot * 10) / 10;
+              r.maxScore    = _max;
+              r.percentage  = Math.round((_tot / _max) * 1000) / 10;
+              r.letterGrade = r.percentage >= 85 ? 'D'
+                            : r.percentage >= 65 ? 'M'
+                            : r.percentage >= 45 ? 'P' : 'U';
+            }
+          });
+
+          finishThinking(isAr ? `اكتمل تصحيح ${total} طالب` : `${total} students graded`);
+          lastBatchResults = results;
+          renderBatchResult(results);
+          setState('batch');
+
+          // ── حفظ الدفعة في localStorage ──
+          saveGradingBatch(results);
+
+          // ── Auto-save all batch grades to Firebase (إن كان مُهيَّأً) ──
+          if (typeof window.autoSaveBatchGrades === 'function') window.autoSaveBatchGrades(results);
+        }
+
+      } catch (err) {
+        setState('welcome');
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-magic"></i> <span>${t('btnAnalyze')}</span>`;
+      }
+    };
+
+    // ══════════════════════════════════════════════════════════
+    // SPLIT VIEW HELPERS — Rubric panel + Report panel
+    // ══════════════════════════════════════════════════════════
+
+    // Show criteria in rubric panel (neutral state before grading)
+    function rvShowCriteria(criteria, isAr) {
+      const list  = document.getElementById('rvCriteriaList');
+      const badge = document.getElementById('rvBadge');
+      const split = document.getElementById('rvSplit');
+      if (!list) return;
+
+      if (badge) badge.textContent = criteria.length;
+      if (split) split.style.display = '';
+
+      list.innerHTML = criteria.map(function(c, i) {
+        var txt   = (c.point || c.text || '').substring(0, 120);
+        var marks = c.marks || c.maxScore || 0;
+        return '<div class="rv-criterion" id="rvc-' + i + '">' +
+          '<span class="rv-crit-icon">⬜</span>' +
+          '<span class="rv-crit-text">' + escHtml(txt) + '</span>' +
+          '<span class="rv-crit-score">' + marks + '</span>' +
+        '</div>';
+      }).join('');
+
+      // Update panel header language
+      var hdr = document.getElementById('rvRubricTitle');
+      if (hdr) hdr.textContent = isAr ? 'دليل المواصفات' : 'Marking Scheme';
+    }
+
+    // Show student report in report panel
+    function rvShowReport(text, html, filename, isAr) {
+      var body = document.getElementById('rvReportBody');
+      var nameEl = document.getElementById('rvReportName');
+      var titleEl = document.getElementById('rvReportTitle');
+      if (!body) return;
+
+      if (titleEl) titleEl.textContent = isAr ? 'تقرير الطالب' : 'Student Report';
+      if (nameEl && filename) nameEl.textContent = filename;
+
+      if (html && html.trim().length > 50) {
+        body.innerHTML = html;
+        body.className = 'rv-report-body has-html';
+      } else {
+        body.textContent = text;
+        body.className = 'rv-report-body';
+      }
+    }
+
+    // Parallel color coding — ALL criteria scanned at the same time then revealed together
+    async function rvColorCriteria(breakdown, isAr) {
+      _rvHL = []; // reset accumulated highlights
+
+      // ══ PHASE A: Mark ALL criteria as "scanning" simultaneously ══
+      for (var i = 0; i < breakdown.length; i++) {
+        var el = document.getElementById('rvc-' + i);
+        if (!el) continue;
+        el.className = 'rv-criterion rv-checking';
+        var icon    = el.querySelector('.rv-crit-icon');
+        var scoreEl = el.querySelector('.rv-crit-score');
+        if (icon)    icon.textContent    = '🔍';
+        if (scoreEl) scoreEl.textContent = '...';
+
+        // Queue ALL keyword highlights at once (orange)
+        var words = extractCritKeywords(breakdown[i].question || '');
+        _rvHL.push({ idx: i, words: words, cssClass: 'orange' });
+      }
+
+      // Show all orange highlights simultaneously
+      rebuildReportHL();
+      scrollReportToHL();
+
+      // Brief "scanning" pause — same delay regardless of how many criteria
+      await new Promise(function(r) { setTimeout(r, 900); });
+
+      // ══ PHASE B: Reveal final results with a short stagger (120ms apart) ══
+      for (var i = 0; i < breakdown.length; i++) {
+        var b       = breakdown[i];
+        var el      = document.getElementById('rvc-' + i);
+        if (!el) continue;
+        var icon    = el.querySelector('.rv-crit-icon');
+        var scoreEl = el.querySelector('.rv-crit-score');
+        var pct     = b.maxScore > 0 ? (b.score / b.maxScore) : 0;
+
+        var finalClass, finalIcon, finalHL;
+        if (pct >= 0.85) {
+          finalClass = 'rv-criterion rv-found';    finalIcon = '🟢'; finalHL = 'green';
+        } else if (pct >= 0.35) {
+          finalClass = 'rv-criterion rv-partial';  finalIcon = '🟡'; finalHL = 'yellow';
+        } else {
+          finalClass = 'rv-criterion rv-missing';  finalIcon = '🔴'; finalHL = 'none';
+        }
+
+        el.className = finalClass;
+        if (icon)    icon.textContent    = finalIcon;
+        if (scoreEl) scoreEl.textContent = b.score + '/' + b.maxScore;
+
+        // Update the queued highlight entry to final color
+        if (_rvHL[i]) _rvHL[i].cssClass = finalHL;
+
+        await new Promise(function(r) { setTimeout(r, 120); }); // short stagger only
+      }
+
+      rebuildReportHLFinal(); // final repaint — headings green, body orange
+    }
+
+    // ===== RENDER SINGLE RESULT =====
+    function renderSingleResult(r) {
+      const letter     = r.letterGrade || 'U';
+      const color      = getGradeColor(letter);
+      const gradeLabel = getGradeLabel(letter, lang);
+
+      document.getElementById('resTotalScore').textContent = `${r.totalScore}/${r.maxScore}`;
+      document.getElementById('resPercentage').textContent = `${r.percentage}%`;
+      document.getElementById('resLetter').textContent     = `${letter} — ${gradeLabel}`;
+      document.getElementById('resLetter').style.color     = color;
+
+      const badge = document.getElementById('gradeLetterBadge');
+      if (badge) {
+        badge.textContent  = letter;
+        badge.style.cssText = `font-size:1.1rem;padding:0.4rem 1.1rem;background:${color}22;color:${color};border:1px solid ${color}55;border-radius:50px;font-weight:800;`;
+      }
+
+      // ملخص الروبريك (compat — الآن يظهر في split view)
+      var rubricSumEl = document.getElementById('rubricSummaryBox');
+      if (r.rubricSummary && rubricSumEl) {
+        rubricSumEl.textContent = r.rubricSummary;
+        var wrap = rubricSumEl.closest('.rubric-summary-wrap');
+        if (wrap) wrap.style.display = '';
+      }
+
+      const list = document.getElementById('breakdownList');
+      if (r.breakdown && r.breakdown.length) {
+        document.getElementById('breakdownCard').style.display = '';
+        list.innerHTML = r.breakdown.map(item => {
+          const pct       = item.maxScore ? Math.round((item.score / item.maxScore) * 100) : 0;
+          const fillColor = pct >= 85 ? '#f59e0b' : pct >= 70 ? '#34d399' : pct >= 50 ? '#60a5fa' : '#f87171';
+          return `<div class="breakdown-item">
+            <span class="breakdown-q">${item.question}</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" style="width:${pct}%;background:${fillColor};"></div></div>
+            <span class="breakdown-score">${item.score}/${item.maxScore}</span>
+          </div>
+          ${item.feedback ? `<div class="breakdown-feedback">${item.feedback}</div>` : ''}`;
+        }).join('');
+      } else {
+        document.getElementById('breakdownCard').style.display = 'none';
+      }
+
+      document.getElementById('aiFeedback').textContent       = r.overallFeedback || '—';
+      document.getElementById('strengthsText').textContent    = r.strengths       || '—';
+      document.getElementById('improvementsText').textContent = r.improvements    || '—';
+    }
+
+    // ===== RENDER BATCH RESULT =====
+    function renderBatchResult(results) {
+      const summary = batch.getSummary();
+      if (summary) {
+        document.getElementById('batchSummaryBar').innerHTML = `
+          <div class="batch-stat"><div class="batch-stat-val">${summary.count}</div><div class="batch-stat-lbl">${t('countLabel')}</div></div>
+          <div class="batch-stat"><div class="batch-stat-val">${summary.avg}%</div><div class="batch-stat-lbl">${t('avgLabel')}</div></div>
+          <div class="batch-stat" style="color:#34d399;"><div class="batch-stat-val">${summary.highest.studentName}</div><div class="batch-stat-lbl">${t('highLabel')} ${summary.highest.percentage}%</div></div>
+          <div class="batch-stat" style="color:#f87171;"><div class="batch-stat-val">${summary.lowest.studentName}</div><div class="batch-stat-lbl">${t('lowLabel')} ${summary.lowest.percentage}%</div></div>
+        `;
+      }
+
+      document.getElementById('batchTableBody').innerHTML = results.map((r, i) => {
+        const color = getGradeColor(r.letterGrade);
+        const lbl   = getGradeLabel(r.letterGrade, lang);
+        return `<tr>
+          <td><strong>${r.studentName}</strong></td>
+          <td>${r.totalScore}/${r.maxScore}</td>
+          <td>${r.percentage}%</td>
+          <td><span class="grade-badge" style="background:${color}22;color:${color};border:1px solid ${color}44;font-weight:800;">${r.letterGrade} <small style="font-weight:400;opacity:.8;">${lbl}</small></span></td>
+          <td><button class="btn btn-outline btn-sm" onclick="openDrawer(${i})">${t('viewDetails')}</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ===== DETAIL DRAWER =====
+    window.openDrawer = (i) => {
+      const r = lastBatchResults[i];
+      if (!r) return;
+      document.getElementById('drawerStudentName').textContent = `${r.studentName} — ${r.totalScore}/${r.maxScore} (${r.percentage}%) ${r.letterGrade}`;
+
+      const color = getGradeColor(r.letterGrade);
+      let html = '';
+
+      if (r.breakdown && r.breakdown.length) {
+        html += `<div class="breakdown-header" style="margin-bottom:0.6rem;">${t('breakdownTitle')}</div>`;
+        html += r.breakdown.map(item => {
+          const pct = item.maxScore ? Math.round((item.score / item.maxScore) * 100) : 0;
+          const fc  = pct >= 80 ? '#34d399' : pct >= 60 ? '#fbbf24' : '#f87171';
+          return `<div class="breakdown-item">
+            <span class="breakdown-q">${item.question}</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" style="width:${pct}%;background:${fc};"></div></div>
+            <span class="breakdown-score">${item.score}/${item.maxScore}</span>
+          </div>
+          ${item.feedback ? `<div class="breakdown-feedback">${item.feedback}</div>` : ''}`;
+        }).join('');
+      }
+
+      if (r.overallFeedback) {
+        html += `<div class="feedback-label" style="margin-top:1rem;">${t('feedbackTitle')}</div>
+          <div class="ai-feedback">${r.overallFeedback}</div>`;
+      }
+
+      html += `<div class="strengths-grid" style="margin-top:0.75rem;">
+        <div class="strength-box"><div class="strength-title">${t('strengthsTitle')}</div><div class="strength-content">${r.strengths || '—'}</div></div>
+        <div class="improve-box"><div class="improve-title">${t('improvTitle')}</div><div class="improve-content">${r.improvements || '—'}</div></div>
+      </div>`;
+
+      document.getElementById('drawerContent').innerHTML = html;
+      document.getElementById('detailDrawer').style.display = '';
+      document.getElementById('detailDrawer').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.closeDrawer = () => {
+      document.getElementById('detailDrawer').style.display = 'none';
+    };
+
+    // ===== ESSAY READING VISUALIZATION =====
+
+    // HTML escape helper
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Colour each paragraph: green = criterion found well, yellow = partial, red = weak/missing
+    function colorEssayByBreakdown(text, breakdown) {
+      var paragraphs = text.split(/\n+/).filter(function(p) { return p.trim().length > 0; });
+
+      return paragraphs.map(function(para) {
+        var lower = para.toLowerCase();
+        var bestRatio = 0;
+        var bestScore = -1;
+
+        if (breakdown && breakdown.length) {
+          breakdown.forEach(function(item) {
+            var keywords = (item.question || '').toLowerCase()
+              .split(/\s+/)
+              .filter(function(w) { return w.length > 2; });
+            if (!keywords.length) return;
+
+            var matches = keywords.filter(function(kw) {
+              var clean = kw.replace(/[^؀-ۿa-z0-9]/g, '');
+              return clean.length > 1 && lower.indexOf(clean) !== -1;
+            });
+            var ratio = matches.length / keywords.length;
+            if (ratio > bestRatio) {
+              bestRatio = ratio;
+              bestScore = item.maxScore > 0 ? item.score / item.maxScore : 0;
+            }
+          });
+        }
+
+        var cls = '';
+        if (bestRatio >= 0.25) {
+          if (bestScore >= 0.75)      cls = 'para-green';
+          else if (bestScore >= 0.35) cls = 'para-yellow';
+          else                         cls = 'para-red';
+        }
+
+        return '<div class="essay-para' + (cls ? ' ' + cls : '') +
+               '" style="padding:0.35rem 0.65rem;margin-bottom:0.3rem;border-radius:4px;line-height:1.75;">' +
+               escHtml(para) + '</div>';
+      }).join('');
+    }
+
+    // Toggle between coloured (paragraph-highlighted) and formatted (HTML from Mammoth) views
+    window.switchView = function(mode) {
+      var colorCont = document.getElementById('essayWordsContainer');
+      var htmlCont  = document.getElementById('essayFormattedContainer');
+      var btnC = document.getElementById('btnViewColored');
+      var btnF = document.getElementById('btnViewFormatted');
+      if (mode === 'colored') {
+        if (colorCont) colorCont.style.display = '';
+        if (htmlCont)  htmlCont.style.display  = 'none';
+        if (btnC) { btnC.style.background = 'var(--accent)'; btnC.style.color = '#fff'; btnC.style.border = 'none'; }
+        if (btnF) { btnF.style.background = 'var(--card-bg)'; btnF.style.color = 'var(--text-muted)'; btnF.style.border = '1px solid var(--border)'; }
+      } else {
+        if (colorCont) colorCont.style.display = 'none';
+        if (htmlCont)  htmlCont.style.display  = '';
+        if (btnF) { btnF.style.background = 'var(--accent)'; btnF.style.color = '#fff'; btnF.style.border = 'none'; }
+        if (btnC) { btnC.style.background = 'var(--card-bg)'; btnC.style.color = 'var(--text-muted)'; btnC.style.border = '1px solid var(--border)'; }
+      }
+    };
+
+    // Main essay viewer — accepts plain text, optional HTML from Mammoth, and grading result
+    function showEssayReading(text, html, result) {
+      var panel      = document.getElementById('essayReadPanel');
+      var colorCont  = document.getElementById('essayWordsContainer');
+      var htmlCont   = document.getElementById('essayFormattedContainer');
+      if (!panel || !colorCont) return;
+
+      // ── Coloured view ──
+      var breakdown = (result && result.breakdown) ? result.breakdown : [];
+      colorCont.innerHTML = colorEssayByBreakdown(text, breakdown);
+
+      // ── Formatted view ──
+      if (htmlCont) {
+        if (html) {
+          htmlCont.innerHTML = html;
+        } else {
+          htmlCont.innerHTML = '<p style="color:var(--text-muted);font-size:0.83rem;padding:0.5rem;">' +
+            (lang === 'ar'
+              ? 'العرض المنسَّق متاح فقط لملفات Word (.docx)'
+              : 'Formatted view available for Word files only (.docx)') + '</p>';
+        }
+      }
+
+      // Default → coloured
+      switchView('colored');
+
+      panel.style.display = '';
+      var body = document.getElementById('essayPanelBody');
+      var icon = document.getElementById('essayPanelIcon');
+      if (body) body.style.display = '';
+      if (icon) icon.className = 'fas fa-chevron-up';
+    }
+
+    // ===== PROBLEM REPORT =====
+    function showProblemReport(result) {
+      var section = document.getElementById('problemReportSection');
+      var body    = document.getElementById('problemReportBody');
+      if (!section || !body || !result) return;
+
+      var isAr = lang === 'ar';
+      var lines = [];
+      var letterLbl = getGradeLabel(result.letterGrade || 'U', lang);
+
+      // ── عنوان التقرير ──
+      if (isAr) {
+        lines.push('═══════════════════════════════════════');
+        lines.push('       تقرير التصحيح الشامل');
+        lines.push('═══════════════════════════════════════');
+        lines.push('الطالب       : ' + (result.studentName || 'غير محدد'));
+        if (result.subject) lines.push('المادة       : ' + result.subject);
+        lines.push('العلامة      : ' + result.totalScore + ' / ' + result.maxScore);
+        lines.push('النسبة       : ' + result.percentage + '%');
+        lines.push('التقدير      : ' + result.letterGrade + ' — ' + letterLbl);
+        lines.push('');
+      } else {
+        lines.push('═══════════════════════════════════════');
+        lines.push('       Comprehensive Grading Report');
+        lines.push('═══════════════════════════════════════');
+        lines.push('Student      : ' + (result.studentName || 'N/A'));
+        if (result.subject) lines.push('Subject      : ' + result.subject);
+        lines.push('Score        : ' + result.totalScore + ' / ' + result.maxScore);
+        lines.push('Percentage   : ' + result.percentage + '%');
+        lines.push('Grade        : ' + result.letterGrade + ' — ' + letterLbl);
+        lines.push('');
+      }
+
+      var bd = result.breakdown || [];
+
+      // ── معايير صفر ──
+      var zeroItems = bd.filter(function(i) { return i.score === 0 && i.maxScore > 0; });
+      if (zeroItems.length) {
+        lines.push(isAr ? '🔴 معايير غائبة تماماً (صفر نقطة):' : '🔴 Completely Missing Criteria (zero score):');
+        zeroItems.forEach(function(i) {
+          lines.push('   ✗ ' + i.question + ' — 0/' + i.maxScore);
+          if (i.feedback) lines.push('     ↳ ' + i.feedback);
+        });
+        lines.push('');
+      }
+
+      // ── معايير ضعيفة (أقل من 60%) ──
+      var weakItems = bd.filter(function(i) {
+        return i.maxScore > 0 && i.score > 0 && (i.score / i.maxScore) < 0.6;
+      });
+      if (weakItems.length) {
+        lines.push(isAr ? '⚠️  نقاط ضعيفة أو ناقصة:' : '⚠️  Weak or Incomplete Points:');
+        weakItems.forEach(function(i) {
+          var pct = Math.round((i.score / i.maxScore) * 100);
+          lines.push('   ~ ' + i.question + ' — ' + i.score + '/' + i.maxScore + ' (' + pct + '%)');
+          if (i.feedback) lines.push('     ↳ ' + i.feedback);
+        });
+        lines.push('');
+      }
+
+      // ── نقاط كاملة (للمعلومة) ──
+      var goodItems = bd.filter(function(i) {
+        return i.maxScore > 0 && (i.score / i.maxScore) >= 0.75;
+      });
+      if (goodItems.length) {
+        lines.push(isAr ? '✅ نقاط مكتملة أو ممتازة:' : '✅ Strong / Complete Criteria:');
+        goodItems.forEach(function(i) {
+          var pct = Math.round((i.score / i.maxScore) * 100);
+          lines.push('   ✓ ' + i.question + ' — ' + i.score + '/' + i.maxScore + ' (' + pct + '%)');
+        });
+        lines.push('');
+      }
+
+      // ── التقييم الشامل ──
+      if (result.overallFeedback) {
+        lines.push(isAr ? '📝 التقييم الشامل:' : '📝 Overall Assessment:');
+        lines.push(result.overallFeedback);
+        lines.push('');
+      }
+
+      // ── نقاط القوة ──
+      if (result.strengths) {
+        lines.push(isAr ? '💪 نقاط القوة:' : '💪 Strengths:');
+        lines.push(result.strengths);
+        lines.push('');
+      }
+
+      // ── توصيات التحسين ──
+      if (result.improvements) {
+        lines.push(isAr ? '💡 توصيات لتحسين الإجابة:' : '💡 Improvement Recommendations:');
+        lines.push(result.improvements);
+        lines.push('');
+      }
+
+      // ── خلاصة تنبيهية ──
+      if (zeroItems.length === 0 && weakItems.length === 0) {
+        lines.push(isAr
+          ? '🎉 لا توجد مشاكل جوهرية — الإجابة وفّت بمعظم المعايير بشكل جيد.'
+          : '🎉 No major issues found — the answer met most criteria well.');
+      } else {
+        var total = zeroItems.length + weakItems.length;
+        lines.push(isAr
+          ? ('📌 ملخص: ' + total + ' نقطة تحتاج معالجة — ' + zeroItems.length + ' غائبة و' + weakItems.length + ' ضعيفة.')
+          : ('📌 Summary: ' + total + ' point(s) need attention — ' + zeroItems.length + ' missing, ' + weakItems.length + ' weak.'));
+      }
+
+      body.textContent = lines.join('\n');
+      section.style.display = '';
+    }
+
+    window.toggleEssayPanel = function() {
+      var body   = document.getElementById('essayPanelBody');
+      var icon   = document.getElementById('essayPanelIcon');
+      var isOpen = body.style.display !== 'none';
+      body.style.display = isOpen ? 'none' : '';
+      icon.className = isOpen ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+    };
+
+    // ===== COPY =====
+    window.copyResult = () => {
+      if (!lastSingleResult) return;
+      const r = lastSingleResult;
+      const txt = `${r.studentName}\n${r.totalScore}/${r.maxScore} (${r.percentage}%) — ${r.letterGrade}\n\n${r.overallFeedback}\n\n${lang==='ar'?'نقاط القوة':'Strengths'}: ${r.strengths}\n${lang==='ar'?'يحتاج تحسين':'Improvements'}: ${r.improvements}`;
+      navigator.clipboard.writeText(txt).then(() => showToast(t('copied'), 'success'));
+    };
+
+    window.copyBatchResult = () => {
+      const header = `${t('colName')}\t${t('colScore')}\t${t('colPct')}\t${t('colGrade')}`;
+      const rows = lastBatchResults.map(r => `${r.studentName}\t${r.totalScore}/${r.maxScore}\t${r.percentage}%\t${r.letterGrade}`);
+      navigator.clipboard.writeText([header, ...rows].join('\n')).then(() => showToast(t('copied'), 'success'));
+    };
+
+    // ===== RESET =====
+    window.resetAll = () => {
+      lastSingleResult = null;
+      lastBatchResults = [];
+      // reset split view
+      const split = document.getElementById('rvSplit');
+      if (split) split.style.display = 'none';
+      const cl = document.getElementById('rvCriteriaList');
+      if (cl) cl.innerHTML = '';
+      const rb = document.getElementById('rvReportBody');
+      if (rb) rb.innerHTML = '';
+      setState('welcome');
+    };
+
+    // ===== CHAT =====
+    let chatHistory = [];
+
+    function initChat() {
+      appendBubble('ai', t('welcomeChat'));
+      checkApiStatus();
+    }
+
+    async function checkApiStatus() {
+      try {
+        const r = await fetch('http://localhost:8000/health');
+        if (r.ok) {
+          document.getElementById('apiStatusTitle').textContent = lang === 'ar' ? 'الذكاء الاصطناعي متصل ✓' : 'AI Connected ✓';
+          document.getElementById('apiStatusSub').textContent  = lang === 'ar' ? 'الـ API يعمل — جاهز للتصحيح' : 'API running — ready to grade';
+          document.getElementById('apiStatusDot').style.background = '#34d399';
+        }
+      } catch (_) {
+        document.getElementById('apiStatusTitle').textContent = lang === 'ar' ? '⚠️ الـ API غير متصل' : '⚠️ API Offline';
+        document.getElementById('apiStatusSub').textContent  = lang === 'ar'
+          ? 'شغّل: python -m uvicorn api:app --reload'
+          : 'Run: python -m uvicorn api:app --reload';
+        document.getElementById('apiStatusDot').style.background = '#f87171';
+      }
+    }
+
+    window.sendChat = async () => {
+      const input = document.getElementById('chatInput');
+      const msg   = input.value.trim();
+      if (!msg) return;
+
+      input.value = '';
+      input.style.height = '44px';
+      appendBubble('user', msg);
+      chatHistory.push({ role: 'user', content: msg });
+
+      const btn = document.getElementById('chatSendBtn');
+      btn.disabled = true;
+      document.getElementById('chatSendIcon').className = 'fas fa-spinner fa-spin';
+
+      const typingId = appendTyping();
+
+      const ctx = {
+        subject:    document.getElementById('subjectInput').value.trim(),
+        rubric:     !!(window.rubricFile || document.getElementById('rubricManualInput').value.trim()),
+        lastResult: lastSingleResult,
+        result:     lastSingleResult,
+        results:    lastBatchResults,
+        essayText:  lastEssayText
+      };
+
+      try {
+        const reply = await sendChatMessage(msg, chatHistory, ctx, lang);
+        removeTyping(typingId);
+        appendBubble('ai', reply);
+        chatHistory.push({ role: 'assistant', content: reply });
+      } catch (err) {
+        removeTyping(typingId);
+        const isOffline = err.message.includes('fetch') || err.message.includes('Failed');
+        const errMsg = isOffline
+          ? (lang === 'ar' ? '⚠️ الـ API غير متصل — شغّل: python -m uvicorn api:app --reload' : '⚠️ API offline — run: python -m uvicorn api:app --reload')
+          : '⚠️ ' + err.message;
+        appendBubble('ai', errMsg);
+      } finally {
+        btn.disabled = false;
+        document.getElementById('chatSendIcon').className = 'fas fa-paper-plane';
+      }
+    };
+
+    window.clearChat = () => {
+      chatHistory = [];
+      document.getElementById('chatMessages').innerHTML = '';
+      appendBubble('ai', t('resetChat'));
+    };
+
+    // Called after grading completes — injects welcome + quick-question chips
+    function postGradingChatPrompt(result, isAr) {
+      const chatSection = document.querySelector('.chat-section');
+      if (!chatSection) return;
+
+      // Clear old messages and inject context-aware welcome
+      chatHistory = [];
+      document.getElementById('chatMessages').innerHTML = '';
+
+      const name  = result.studentName || (isAr ? 'الطالب' : 'the student');
+      const score = `${result.totalScore}/${result.maxScore}`;
+      const grade = result.letterGrade || '';
+      const pct   = result.percentage  || 0;
+
+      const welcome = isAr
+        ? `✅ اكتمل تصحيح ${name} — الدرجة: **${score}** (${pct}%) تقدير **${grade}**\n\nيمكنك الآن سؤالي عن أي تفصيل في هذا التقييم، مثل: سبب الدرجة، كيف يتحسن الطالب، أو شرح أي معيار من معايير التصحيح.`
+        : `✅ Grading complete for ${name} — Score: **${score}** (${pct}%) Grade: **${grade}**\n\nYou can now ask me anything about this assessment, such as: why this score, how the student can improve, or explanation of any criterion.`;
+
+      appendBubble('ai', welcome);
+
+      // Quick question chips
+      const chips = isAr ? [
+        'لماذا حصل على هذه الدرجة؟',
+        'كيف يمكنه التحسين؟',
+        'ما أضعف معيار في إجابته؟',
+        'هل الدرجة عادلة؟',
+      ] : [
+        'Why did they get this score?',
+        'How can they improve?',
+        'What was the weakest criterion?',
+        'Is this grade fair?',
+      ];
+
+      const chipsDiv = document.createElement('div');
+      chipsDiv.className = 'chat-quick-chips';
+      chips.forEach(q => {
+        const chip = document.createElement('button');
+        chip.className = 'chat-chip';
+        chip.textContent = q;
+        chip.onclick = () => {
+          document.getElementById('chatInput').value = q;
+          chipsDiv.remove();
+          sendChat();
+        };
+        chipsDiv.appendChild(chip);
+      });
+      document.getElementById('chatMessages').appendChild(chipsDiv);
+
+      // Scroll chat into view smoothly
+      chatSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function appendBubble(role, text) {
+      const msgs  = document.getElementById('chatMessages');
+      const isAi  = role === 'ai';
+      const div   = document.createElement('div');
+      div.className = `chat-bubble ${isAi ? 'bubble-ai' : 'bubble-user'}`;
+      const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+      const avatar = isAi
+        ? `<div class="bubble-avatar bubble-avatar-ai"><i class="fas fa-robot"></i></div>`
+        : `<div class="bubble-avatar bubble-avatar-user"><i class="fas fa-user"></i></div>`;
+      const bubble = isAi
+        ? `<div class="bubble-text bubble-text-ai">${formatted}</div>`
+        : `<div class="bubble-text bubble-text-user">${formatted}</div>`;
+      div.innerHTML = isAi ? avatar + bubble : bubble + avatar;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function appendTyping() {
+      const msgs = document.getElementById('chatMessages');
+      const id   = 'typing_' + Date.now();
+      const div  = document.createElement('div');
+      div.id = id;
+      div.className = 'chat-bubble bubble-ai';
+      div.innerHTML = `<div class="bubble-avatar bubble-avatar-ai"><i class="fas fa-robot"></i></div>
+        <div class="bubble-text bubble-text-ai">
+          <div style="display:flex;gap:5px;">
+            <span style="width:7px;height:7px;background:var(--accent);border-radius:50%;animation:bounce-dot 1.2s infinite;"></span>
+            <span style="width:7px;height:7px;background:var(--accent);border-radius:50%;animation:bounce-dot 1.2s 0.2s infinite;"></span>
+            <span style="width:7px;height:7px;background:var(--accent);border-radius:50%;animation:bounce-dot 1.2s 0.4s infinite;"></span>
+          </div>
+        </div>`;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      return id;
+    }
+
+    function removeTyping(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    // Enter to send (Shift+Enter = newline)
+    document.getElementById('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+    });
+    document.getElementById('chatInput').addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // ===== TOAST =====
+    function showToast(msg, type = 'success') {
+      const c   = document.getElementById('toastContainer');
+      const el  = document.createElement('div');
+      el.className = `toast toast-${type}`;
+      el.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'times-circle'}"></i> ${msg}`;
+      c.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3500);
+    }
+
+    // ===== INIT =====
+    applyLang();
+    setState('welcome');
+    initChat();
+  </script>
+  <script>
+(function(){
+  var saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.body.setAttribute('data-theme', saved);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+})();
+window.toggleTheme = function() {
+  var current = document.body.getAttribute('data-theme') || 'light';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.body.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  var icon = document.getElementById('themeIcon');
+  if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+};
+</script>
+
+  <!-- Auto-save grades to Firebase after AI grading -->
+  <script type="module">
+    import { db } from './js/firebase-config.js';
+    import { addGrade } from './js/grades.js';
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let _students = null;
+    async function loadStudents() {
+      if (_students) return _students;
+      try {
+        const snap = await getDocs(collection(db, 'students'));
+        _students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      } catch (_) { _students = []; }
+      return _students;
+    }
+
+    async function findStudentId(name) {
+      if (!name) return '';
+      const list  = await loadStudents();
+      const lower = name.trim().toLowerCase();
+      const match = list.find(s =>
+        (s.name   || '').toLowerCase() === lower ||
+        (s.nameEn || '').toLowerCase() === lower
+      );
+      return match ? match.id : '';
+    }
+
+    function buildData(result) {
+      return {
+        studentId:   '',           // filled below after lookup
+        studentName: result.studentName || '',
+        subject:     result.subject || '',
+        subjectEn:   result.subject || '',
+        score:       result.totalScore,
+        maxScore:    result.maxScore,
+        date:        new Date().toISOString().split('T')[0],
+        aiReport: {
+          overallFeedback: result.overallFeedback || '',
+          strengths:       result.strengths       || '',
+          improvements:    result.improvements    || '',
+          breakdown:       result.breakdown       || [],
+          percentage:      result.percentage      || 0,
+          letterGrade:     result.letterGrade     || '',
+        }
+      };
+    }
+
+    // Called after single-student grading
+    window.autoSaveGrade = async function(result) {
+      try {
+        const data       = buildData(result);
+        data.studentId   = await findStudentId(result.studentName);
+        const ref        = await addGrade(data);
+        const isAr       = (window.lang || 'ar') === 'ar';
+        if (window.showToast)
+          window.showToast(isAr ? '✅ تم حفظ العلامة في صفحة العلامات' : '✅ Grade saved to grades page', 'success');
+      } catch (err) {
+        console.error('autoSaveGrade:', err);
+      }
+    };
+
+    // Called after batch grading
+    window.autoSaveBatchGrades = async function(results) {
+      try {
+        for (const result of results) {
+          const data     = buildData(result);
+          data.studentId = await findStudentId(result.studentName);
+          await addGrade(data);
+        }
+        const isAr = (window.lang || 'ar') === 'ar';
+        if (window.showToast)
+          window.showToast(
+            isAr ? `✅ تم حفظ ${results.length} علامة في صفحة العلامات`
+                 : `✅ ${results.length} grades saved to grades page`,
+            'success'
+          );
+      } catch (err) {
+        console.error('autoSaveBatchGrades:', err);
+      }
+    };
+  </script>
+  <script src="js/animations.js"></script>
+
+</body>
+</html>

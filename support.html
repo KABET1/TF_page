@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TF BETC AI — الدعم الفني</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ── Support page extras ── */
+    .support-hero {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+      padding: 3.5rem 1.5rem 2.5rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .support-hero .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: var(--accent); color: #fff;
+      padding: .35rem 1rem; border-radius: 99px; font-size: .82rem;
+      font-weight: 700; margin-bottom: 1rem;
+    }
+    .support-hero h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; margin-bottom: .6rem; }
+    .support-hero p  { color: var(--text-secondary); font-size: 1rem; max-width: 520px; margin: 0 auto; }
+
+    /* Quick links row */
+    .quick-links { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; padding: 2rem 1.5rem; }
+    .quick-link-card {
+      display: flex; align-items: center; gap: .75rem;
+      background: var(--bg-card); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: .9rem 1.5rem; cursor: pointer;
+      transition: all .2s; text-decoration: none; color: var(--text-primary);
+      min-width: 180px;
+    }
+    .quick-link-card:hover { border-color: var(--accent); background: var(--bg-secondary); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(37,99,235,.12); }
+    .quick-link-card i { color: var(--accent); font-size: 1.3rem; }
+    .quick-link-card span { font-weight: 600; font-size: .92rem; }
+
+    /* Section layout */
+    .support-section { padding: 2.5rem 0; }
+    .support-section + .support-section { border-top: 1px solid var(--border); }
+
+    /* FAQ accordion */
+    .faq-list { display: flex; flex-direction: column; gap: .75rem; }
+    .faq-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; transition: border-color .2s;
+    }
+    .faq-item.open { border-color: var(--accent); }
+    .faq-q {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.25rem; cursor: pointer; font-weight: 700;
+      gap: 1rem;
+    }
+    .faq-q:hover { background: var(--bg-secondary); }
+    .faq-q i.chevron { transition: transform .25s; color: var(--text-muted); flex-shrink: 0; }
+    .faq-item.open .faq-q i.chevron { transform: rotate(180deg); color: var(--accent); }
+    .faq-q .faq-icon { color: var(--accent); margin-left: .5rem; }
+    [dir="ltr"] .faq-q .faq-icon { margin-left: 0; margin-right: .5rem; }
+    .faq-a {
+      max-height: 0; overflow: hidden;
+      transition: max-height .35s ease, padding .25s;
+      color: var(--text-secondary); line-height: 1.8; font-size: .93rem;
+    }
+    .faq-item.open .faq-a { max-height: 500px; padding: 0 1.25rem 1.25rem; }
+
+    /* Contact cards */
+    .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; }
+    .contact-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.75rem 1.25rem; text-align: center; transition: all .2s;
+    }
+    .contact-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 6px 20px rgba(37,99,235,.1); }
+    .contact-icon {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--bg-secondary); display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: var(--accent); margin: 0 auto 1rem;
+    }
+    .contact-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .4rem; }
+    .contact-card p  { color: var(--text-secondary); font-size: .88rem; margin-bottom: .75rem; line-height: 1.5; }
+    .contact-card a  { color: var(--accent-light); font-weight: 600; font-size: .9rem; word-break: break-all; }
+
+    /* Troubleshoot steps */
+    .steps-list { display: flex; flex-direction: column; gap: 1rem; }
+    .step-item {
+      display: flex; gap: 1rem; align-items: flex-start;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem;
+    }
+    .step-num {
+      min-width: 36px; height: 36px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; font-size: .9rem; flex-shrink: 0;
+    }
+    .step-text h4 { font-size: .95rem; font-weight: 700; margin-bottom: .25rem; }
+    .step-text p  { color: var(--text-secondary); font-size: .88rem; line-height: 1.6; margin: 0; }
+
+    /* Status indicator */
+    .status-banner {
+      display: flex; align-items: center; gap: .75rem;
+      background: var(--bg-card); border: 1.5px solid #10b981;
+      border-radius: 12px; padding: .9rem 1.25rem; margin-bottom: 1.5rem;
+    }
+    .status-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #10b981; flex-shrink: 0;
+      box-shadow: 0 0 0 4px rgba(16,185,129,.2);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(16,185,129,.2); }
+      50%       { box-shadow: 0 0 0 8px rgba(16,185,129,.05); }
+    }
+    .status-banner p { margin: 0; font-size: .9rem; color: var(--text-secondary); }
+    .status-banner strong { color: #10b981; }
+
+    /* Feature guide cards */
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+    .guide-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;
+      transition: all .2s;
+    }
+    .guide-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(37,99,235,.08); }
+    .guide-card-header { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+    .guide-card-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .guide-card-header h3 { font-size: .97rem; font-weight: 700; margin: 0; }
+    .guide-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+    .guide-card ul li {
+      display: flex; align-items: flex-start; gap: .5rem;
+      font-size: .87rem; color: var(--text-secondary); line-height: 1.5;
+    }
+    .guide-card ul li i { color: var(--accent); margin-top: .15rem; flex-shrink: 0; font-size: .75rem; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .quick-links { flex-direction: column; align-items: stretch; }
+      .quick-link-card { justify-content: center; }
+    }
+  </style>
+</head>
+<body lang="ar" data-theme="">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <i class="fas fa-graduation-cap"></i>
+      <span>TF BETC AI</span>
+    </a>
+    <ul class="navbar-links" id="navLinks">
+      <li><a href="index.html"          class="nav-link" data-i18n="nav_home">الرئيسية</a></li>
+      <li><a href="students.html"       class="nav-link" data-i18n="nav_students">الطلاب</a></li>
+      <li><a href="grades.html"         class="nav-link" data-i18n="nav_grades">العلامات</a></li>
+      <li><a href="ai-assistant.html"   class="nav-link" style="color:var(--accent-light);"><i class="fas fa-robot"></i> <span data-i18n="nav_ai">المساعد الذكي</span></a></li>
+      <li><a href="support.html"        class="nav-link active" style="color:var(--accent-light);"><i class="fas fa-headset"></i> <span data-i18n="nav_support">الدعم الفني</span></a></li>
+      <li><a href="login.html"          class="nav-link" data-i18n="nav_login" id="loginNavLink">تسجيل الدخول</a></li>
+    </ul>
+    <div class="navbar-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="تبديل الوضع">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="lang-btn" id="langBtn" onclick="i18n.toggle()">EN</button>
+      <button class="btn-logout" id="logoutBtn" onclick="handleLogout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span data-i18n="nav_logout">تسجيل الخروج</span>
+      </button>
+      <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="page-content">
+
+    <!-- HERO -->
+    <div class="support-hero">
+      <div class="hero-badge"><i class="fas fa-headset"></i> مركز الدعم الفني</div>
+      <h1 id="supportHeroTitle">كيف يمكننا مساعدتك؟</h1>
+      <p id="supportHeroSub">كل ما تحتاجه للمساعدة في استخدام منصة TF BETC AI</p>
+    </div>
+
+    <!-- QUICK LINKS -->
+    <div class="quick-links">
+      <a href="#faq"           class="quick-link-card"><i class="fas fa-question-circle"></i><span id="ql1">الأسئلة الشائعة</span></a>
+      <a href="#howto"         class="quick-link-card"><i class="fas fa-book-open"></i><span id="ql2">دليل الاستخدام</span></a>
+      <a href="#troubleshoot"  class="quick-link-card"><i class="fas fa-tools"></i><span id="ql3">حل المشاكل</span></a>
+      <a href="#contact"       class="quick-link-card"><i class="fas fa-envelope"></i><span id="ql4">تواصل معنا</span></a>
+    </div>
+
+    <div class="container">
+
+      <!-- SYSTEM STATUS -->
+      <div class="status-banner">
+        <div class="status-dot"></div>
+        <p id="statusText"><strong>جميع الأنظمة تعمل بشكل طبيعي</strong> — المنصة متاحة، نظام التصحيح الذكي يعمل محلياً بدون إنترنت.</p>
+      </div>
+
+      <!-- FAQ -->
+      <div class="support-section" id="faq">
+        <h2 class="section-title" id="faqTitle">الأسئلة الشائعة</h2>
+        <p class="section-subtitle" id="faqSub">إجابات لأكثر الأسئلة تكراراً</p>
+
+        <div class="faq-list">
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-robot faq-icon"></i><span id="fq1">كيف يعمل نظام التصحيح الذكي؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa1">
+              يعتمد نظام التصحيح على ثلاث طبقات متكاملة: أولاً نموذج ML مدرّب على 12,958 مقالة حقيقية يعطي درجة شاملة، ثانياً نموذج دلالي (sentence-transformers) يقيّم كل معيار في الروبريك على حدة، وثالثاً محرك توليد التغذية الراجعة الذي ينتج تعليقات مفصّلة بالعربية أو الإنجليزية. النتيجة النهائية مزيج موزون بين الطبقتين الأولى والثانية. كل هذا يعمل محلياً بدون أي اتصال بالإنترنت.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-file-upload faq-icon"></i><span id="fq2">ما صيغ الملفات المدعومة للرفع؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa2">
+              يدعم المساعد الذكي رفع الملفات بصيغ: <strong>Word (.docx)</strong> لإجابات الطلاب، <strong>Excel (.xlsx)</strong> للتصحيح الدفعي لمجموعة طلاب، و<strong>PDF</strong> لقراءة المحتوى النصي. في وضع الدُفعة يمكن رفع ملف Excel يحتوي على أعمدة: اسم الطالب، النص، الروبريك، والدرجة القصوى.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-star faq-icon"></i><span id="fq3">كيف يُحتسب نظام العلامات D / M / P / U؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa3">
+              يعتمد نظام BETC IT على التقدير الحرفي كما يلي:<br><br>
+              <strong style="color:#f59e0b;">D — امتياز:</strong> 100% فأكثر<br>
+              <strong style="color:#34d399;">M — تفوق:</strong> من 80% إلى 99%<br>
+              <strong style="color:#60a5fa;">P — ناجح:</strong> من 60% إلى 79%<br>
+              <strong style="color:#f87171;">U — راسب:</strong> أقل من 60%<br><br>
+              يحسب الذكاء الاصطناعي النسبة المئوية تلقائياً من الدرجة المحصّلة والدرجة القصوى التي تحددها.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-list-check faq-icon"></i><span id="fq4">كيف أكتب الروبريك بشكل صحيح؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa4">
+              يدعم النظام عدة صيغ لكتابة الروبريك تلقائياً:<br><br>
+              <code>1. تحليل المحتوى (10 درجات)</code><br>
+              <code>التنظيم والبنية: 10 نقاط</code><br>
+              <code>- اللغة والأسلوب /10</code><br><br>
+              إذا لم تُحدد الدرجات لكل معيار، يُقسّمها النظام بالتساوي على مجموع الدرجة القصوى. يُنصح بكتابة معايير واضحة ومحددة لتحقيق أفضل دقة في التصحيح.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-users faq-icon"></i><span id="fq5">هل يمكن تصحيح مجموعة طلاب دفعة واحدة؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa5">
+              نعم! استخدم وضع <strong>التصحيح الدفعي</strong> في صفحة المساعد الذكي. قم برفع ملف Excel بالأعمدة التالية: <code>student_name</code>، <code>essay_text</code>، وأي أعمدة إضافية للمعلومات. حدد الروبريك والدرجة القصوى مرة واحدة وسيُصحح النظام جميع الطلاب تلقائياً ويُولّد تقرير Excel كامل بالنتائج.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-wifi-slash faq-icon"></i><span id="fq6">هل يعمل النظام بدون إنترنت؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa6">
+              نعم تماماً! نظام التصحيح الذكي يعمل 100% محلياً على جهازك بدون الحاجة لأي اتصال بالإنترنت أو مفتاح API خارجي. النماذج محفوظة محلياً في مجلد <code>ai-model/model/</code>. الشيء الوحيد الذي يحتاج إنترنت هو Firebase لحفظ بيانات الطلاب والعلامات.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              <div><i class="fas fa-shield-alt faq-icon"></i><span id="fq7">من يملك صلاحية إضافة وتعديل البيانات؟</span></div>
+              <i class="fas fa-chevron-down chevron"></i>
+            </div>
+            <div class="faq-a" id="fa7">
+              يعمل الموقع بنظام صلاحيتين: <strong>الزائر</strong> يمكنه عرض الطلاب والعلامات فقط، و<strong>الأستاذ (مدير النظام)</strong> بعد تسجيل الدخول يمكنه إضافة وتعديل وحذف البيانات. يُرجى التواصل مع مدير النظام للحصول على بيانات الدخول.
+            </div>
+          </div>
+
+        </div>
+      </div><!-- /faq -->
+
+      <!-- HOW TO USE -->
+      <div class="support-section" id="howto">
+        <h2 class="section-title" id="howtoTitle">دليل الاستخدام السريع</h2>
+        <p class="section-subtitle" id="howtoSub">تعرّف على ميزات المنصة وكيفية الاستفادة منها</p>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-robot"></i></div>
+              <h3 id="gc1t">المساعد الذكي — تصحيح فردي</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> افتح صفحة المساعد الذكي</li>
+              <li><i class="fas fa-circle"></i> أدخل اسم الطالب والمادة</li>
+              <li><i class="fas fa-circle"></i> ارفع ملف الإجابة (.docx أو PDF) أو الصق النص مباشرة</li>
+              <li><i class="fas fa-circle"></i> أدخل معايير التقييم (الروبريك) والدرجة القصوى</li>
+              <li><i class="fas fa-circle"></i> اضغط "تصحيح" وانتظر النتيجة</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-table"></i></div>
+              <h3 id="gc2t">التصحيح الدفعي — Excel</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> اختر وضع "التصحيح الدفعي"</li>
+              <li><i class="fas fa-circle"></i> حضّر ملف Excel بأعمدة: الاسم، النص</li>
+              <li><i class="fas fa-circle"></i> ارفع الملف واضبط الروبريك</li>
+              <li><i class="fas fa-circle"></i> اضغط "بدء التصحيح الدفعي"</li>
+              <li><i class="fas fa-circle"></i> حمّل النتائج بصيغة Excel</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-users"></i></div>
+              <h3 id="gc3t">إدارة الطلاب</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> انتقل لصفحة "الطلاب"</li>
+              <li><i class="fas fa-circle"></i> سجّل دخولك كأستاذ لتفعيل التحرير</li>
+              <li><i class="fas fa-circle"></i> أضف طالباً جديداً عبر زر "+"</li>
+              <li><i class="fas fa-circle"></i> ارفع صورة الطالب اختيارياً</li>
+              <li><i class="fas fa-circle"></i> استخدم البحث للعثور على طالب بسرعة</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-chart-bar"></i></div>
+              <h3 id="gc4t">تتبع العلامات</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> انتقل لصفحة "العلامات"</li>
+              <li><i class="fas fa-circle"></i> ابحث عن طالب أو فلتر بالمادة</li>
+              <li><i class="fas fa-circle"></i> اضغط "إضافة علامة" (بعد تسجيل الدخول)</li>
+              <li><i class="fas fa-circle"></i> أدخل المادة والدرجة والتقدير</li>
+              <li><i class="fas fa-circle"></i> تُحفظ العلامات في قاعدة البيانات تلقائياً</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-moon"></i></div>
+              <h3 id="gc5t">تخصيص الواجهة</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> اضغط أيقونة القمر لتفعيل الوضع الليلي</li>
+              <li><i class="fas fa-circle"></i> اضغط "EN" لتبديل اللغة إلى الإنجليزية</li>
+              <li><i class="fas fa-circle"></i> تُحفظ تفضيلاتك تلقائياً في المتصفح</li>
+              <li><i class="fas fa-circle"></i> الموقع يدعم الأجهزة المحمولة والحاسوب</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-header">
+              <div class="guide-card-icon"><i class="fas fa-copy"></i></div>
+              <h3 id="gc6t">فحص الانتحال</h3>
+            </div>
+            <ul>
+              <li><i class="fas fa-circle"></i> يتم تلقائياً عند كل تصحيح</li>
+              <li><i class="fas fa-circle"></i> يقارن الإجابة بإجابات الجلسة الحالية</li>
+              <li><i class="fas fa-circle"></i> تظهر نسبة التشابه في نتيجة التصحيح</li>
+              <li><i class="fas fa-circle"></i> تنبيه تلقائي عند تجاوز نسبة 80%</li>
+            </ul>
+          </div>
+        </div>
+      </div><!-- /howto -->
+
+      <!-- TROUBLESHOOT -->
+      <div class="support-section" id="troubleshoot">
+        <h2 class="section-title" id="tsTitle">حل المشاكل الشائعة</h2>
+        <p class="section-subtitle" id="tsSub">خطوات تشخيص وإصلاح المشاكل بنفسك</p>
+
+        <div class="steps-list">
+
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <h4 id="ts1t">نتائج التصحيح تظهر أصفار أو درجات غير منطقية</h4>
+              <p id="ts1d">تأكد أن نص الإجابة كافٍ (أكثر من 30 كلمة). إذا كانت الإجابة قصيرة جداً أو لا علاقة لها بالروبريك سيعطي النظام درجات منخفضة. تحقق من أن الروبريك مكتوب بوضوح ويعكس محتوى الإجابة المطلوبة.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <h4 id="ts2t">ملف الإجابة لا يُرفع أو لا يُقرأ</h4>
+              <p id="ts2d">تأكد أن الملف بصيغة .docx أو .xlsx أو .pdf وأن حجمه لا يتجاوز 10 ميغابايت. ملفات Word القديمة (.doc) غير مدعومة — احفظها بصيغة .docx أولاً. ملفات PDF الممسوحة ضوئياً (صور) قد لا يُستخرج منها نص بشكل كامل.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <h4 id="ts3t">واجهة الموقع لا تستجيب أو تظهر فارغة</h4>
+              <p id="ts3d">امسح ذاكرة التخزين المؤقت للمتصفح (Ctrl + Shift + Delete) ثم أعد تحميل الصفحة. تأكد أنك تستخدم متصفحاً حديثاً (Chrome 90+ أو Firefox 88+ أو Edge 90+). إذا استمرت المشكلة جرب فتح الموقع في نافذة تصفح خاصة (Incognito).</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <h4 id="ts4t">خطأ عند محاولة تسجيل الدخول</h4>
+              <p id="ts4d">تأكد من صحة البريد الإلكتروني وكلمة المرور. إذا نسيت كلمة المرور تواصل مع مدير النظام لإعادة تعيينها. تأكد من وجود اتصال بالإنترنت عند تسجيل الدخول (مطلوب للمصادقة عبر Firebase).</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">5</div>
+            <div class="step-text">
+              <h4 id="ts5t">التصحيح الدفعي يتوقف في المنتصف</h4>
+              <p id="ts5d">في حال التصحيح الدفعي لعدد كبير من الطلاب (أكثر من 50)، قد يستغرق وقتاً أطول. لا تغلق المتصفح أثناء المعالجة. إذا توقف تماماً أعد تشغيل خادم API ثم أعد المحاولة بدُفعات أصغر.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">6</div>
+            <div class="step-text">
+              <h4 id="ts6t">خادم API لا يستجيب</h4>
+              <p id="ts6d">تأكد أن خادم Python يعمل: افتح موجه الأوامر وشغّل <code>cd C:\Users\Admin\Desktop\TF\ai-model</code> ثم <code>python -m uvicorn api:app --port 8000</code>. إذا ظهر خطأ في المكتبات شغّل <code>pip install -r requirements.txt</code> أولاً.</p>
+            </div>
+          </div>
+
+        </div>
+      </div><!-- /troubleshoot -->
+
+      <!-- CONTACT -->
+      <div class="support-section" id="contact">
+        <h2 class="section-title" id="contactTitle">تواصل مع فريق الدعم</h2>
+        <p class="section-subtitle" id="contactSub">لم تجد إجابة لسؤالك؟ نحن هنا للمساعدة</p>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <div class="contact-icon"><i class="fas fa-envelope"></i></div>
+            <h3 id="ct1t">البريد الإلكتروني</h3>
+            <p id="ct1d">للاستفسارات التقنية والمشاكل التفصيلية</p>
+            <a href="mailto:support@betcit.edu" id="ct1l">support@betcit.edu</a>
+          </div>
+
+          <div class="contact-card">
+            <div class="contact-icon"><i class="fas fa-clock"></i></div>
+            <h3 id="ct2t">ساعات الدعم</h3>
+            <p id="ct2d">الأحد إلى الخميس<br>8:00 صباحاً — 4:00 مساءً</p>
+            <a href="#" id="ct2l">التقويم الدراسي</a>
+          </div>
+
+          <div class="contact-card">
+            <div class="contact-icon"><i class="fas fa-book"></i></div>
+            <h3 id="ct3t">وثائق المشروع</h3>
+            <p id="ct3d">اطّلع على التوثيق التقني الكامل للمنصة</p>
+            <a href="#" id="ct3l">عرض التوثيق</a>
+          </div>
+        </div>
+      </div><!-- /contact -->
+
+    </div><!-- /container -->
+  </div><!-- /page-content -->
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Theme init -->
+  <script>
+  (function(){
+    var saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.body.setAttribute('data-theme', saved);
+    var icon = document.getElementById('themeIcon');
+    if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  })();
+  window.toggleTheme = function() {
+    var current = document.body.getAttribute('data-theme') || 'light';
+    var next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    document.body.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    var icon = document.getElementById('themeIcon');
+    if (icon) icon.className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  };
+
+  /* FAQ toggle */
+  window.toggleFaq = function(qEl) {
+    var item = qEl.closest('.faq-item');
+    var isOpen = item.classList.contains('open');
+    // close all
+    document.querySelectorAll('.faq-item.open').forEach(function(el) { el.classList.remove('open'); });
+    if (!isOpen) item.classList.add('open');
+  };
+
+  /* Smooth scroll for anchor links */
+  document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      var target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+  </script>
+
+  <script type="module">
+    import { i18n } from './js/i18n.js';
+    import { initAuth, logout, applyAuthUI } from './js/auth.js';
+
+    window.i18n = i18n;
+
+    initAuth(
+      () => { applyAuthUI(true);  document.getElementById('loginNavLink').style.display = 'none'; },
+      () => { applyAuthUI(false); document.getElementById('loginNavLink').style.display = ''; }
+    );
+
+    window.handleLogout = async () => {
+      await logout();
+    };
+
+    window.toggleMenu = () => {
+      document.getElementById('navLinks').classList.toggle('open');
+    };
+
+    /* Bilingual text map */
+    const TEXT = {
+      ar: {
+        heroTitle: 'كيف يمكننا مساعدتك؟',
+        heroSub: 'كل ما تحتاجه للمساعدة في استخدام منصة TF BETC AI',
+        ql1: 'الأسئلة الشائعة', ql2: 'دليل الاستخدام', ql3: 'حل المشاكل', ql4: 'تواصل معنا',
+        statusText: '<strong>جميع الأنظمة تعمل بشكل طبيعي</strong> — المنصة متاحة، نظام التصحيح الذكي يعمل محلياً بدون إنترنت.',
+        faqTitle: 'الأسئلة الشائعة', faqSub: 'إجابات لأكثر الأسئلة تكراراً',
+        howtoTitle: 'دليل الاستخدام السريع', howtoSub: 'تعرّف على ميزات المنصة وكيفية الاستفادة منها',
+        tsTitle: 'حل المشاكل الشائعة', tsSub: 'خطوات تشخيص وإصلاح المشاكل بنفسك',
+        contactTitle: 'تواصل مع فريق الدعم', contactSub: 'لم تجد إجابة لسؤالك؟ نحن هنا للمساعدة',
+      },
+      en: {
+        heroTitle: 'How can we help you?',
+        heroSub: 'Everything you need to get the most out of TF BETC AI',
+        ql1: 'FAQ', ql2: 'User Guide', ql3: 'Troubleshooting', ql4: 'Contact Us',
+        statusText: '<strong>All systems operational</strong> — Platform is running. AI grading works fully offline.',
+        faqTitle: 'Frequently Asked Questions', faqSub: 'Answers to the most common questions',
+        howtoTitle: 'Quick Start Guide', howtoSub: 'Learn how to use every feature of the platform',
+        tsTitle: 'Common Issues & Fixes', tsSub: 'Self-diagnose and resolve problems step by step',
+        contactTitle: 'Contact Support', contactSub: "Didn't find your answer? We're here to help.",
+      }
+    };
+
+    function applyLang(lang) {
+      const t = TEXT[lang] || TEXT.ar;
+      const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      set('supportHeroTitle', t.heroTitle);
+      set('supportHeroSub',   t.heroSub);
+      set('ql1', t.ql1); set('ql2', t.ql2); set('ql3', t.ql3); set('ql4', t.ql4);
+      set('statusText', t.statusText);
+      set('faqTitle', t.faqTitle);   set('faqSub', t.faqSub);
+      set('howtoTitle', t.howtoTitle); set('howtoSub', t.howtoSub);
+      set('tsTitle', t.tsTitle);     set('tsSub', t.tsSub);
+      set('contactTitle', t.contactTitle); set('contactSub', t.contactSub);
+      // Direction
+      document.documentElement.lang = lang;
+      document.documentElement.dir  = lang === 'ar' ? 'rtl' : 'ltr';
+      document.body.lang = lang;
+    }
+
+    window.addEventListener('langChange', () => applyLang(i18n.lang));
+    applyLang(i18n.lang);
+  </script>
+  <script src="js/animations.js"></script>
+</body>
+</html>
